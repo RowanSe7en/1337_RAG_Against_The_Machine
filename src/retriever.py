@@ -1,9 +1,10 @@
 import re
 import pickle
 from tqdm import tqdm
+import numpy as np
 from .utils import STOP_WORDS
 import math
-
+from .MiniLM_model import MiniLM
 
 def tokenize(text: str) -> list[str]:
     """Tokenize natural language and code identifiers."""
@@ -21,6 +22,10 @@ def tokenize(text: str) -> list[str]:
 
 class BM25Retriever:
 
+    def __init__(self):
+
+        self.embedding_model = MiniLM().embedding_model
+
     def bm25_index(self, chunks, index_folder):
 
         tokenized_chunks = []
@@ -35,21 +40,48 @@ class BM25Retriever:
 
         print(f"Ingestion complete! Indexed {len(chunks)} chunks under {index_folder}")
 
-    def retrieve(self, query: str, k: int, index_folder):
-        
-        """Retrieve the most relevant chunks."""
+
+    def semantic_score(self, query: str, k: int, index_folder):
+
+        embeddings_file = index_folder / "embeddings.pkl"
+
+        with open(embeddings_file, "rb") as my_file:
+            retrieved_embedded_chunks = pickle.load(my_file)
+
+
+        query_embedding = self.embedding_model.encode(
+            query,
+            normalize_embeddings=True,
+            convert_to_numpy=True
+        )
+
+        chunk_embeddings = np.array([
+            item["embeddings"]
+            for item in retrieved_embedded_chunks
+        ], dtype=np.float32)
+
+        similarities = chunk_embeddings @ query_embedding
+
+        top_indices = np.argsort(similarities)[-k:][::-1]
+
+        return [
+            (int(idx), float(similarities[idx]))
+            for idx in top_indices
+        ]
+
+    def bm25_score(self, query: str, index_folder):
 
         bm25_index = index_folder / "tokenized_data.pkl"
-
+        
         with open(bm25_index, "rb") as my_file:
-            bm25_retrieved_chunks = pickle.load(my_file)
+            retrieved_tokenized_chunks = pickle.load(my_file)
 
         tf_list = []
         df_dict = {}
         inverted_index = {}
         all_chunks_len = 0
     
-        for idx, chunk in enumerate(bm25_retrieved_chunks, start=0):
+        for idx, chunk in enumerate(retrieved_tokenized_chunks, start=0):
             all_chunks_len += len(chunk)
             tf_dict = {"idx": idx, "len": len(chunk)}
             tokens_dict = {}
@@ -80,14 +112,14 @@ class BM25Retriever:
 
         for token in query_tokens:
             if token not in idf_scores and token in df_dict:
-                n = len(bm25_retrieved_chunks)
+                n = len(retrieved_tokenized_chunks)
                 df = df_dict[token]
                 norm = 0.5
                 idf = math.log(1 + ((n - df + norm) / (df + norm)))
 
                 idf_scores[token] = idf
 
-        avg_dl = all_chunks_len / len(bm25_retrieved_chunks)
+        avg_dl = all_chunks_len / len(retrieved_tokenized_chunks)
 
         k1 = 1.5
         b = 0.75
@@ -111,10 +143,68 @@ class BM25Retriever:
 
                 final_scores[idx] = final_scores.get(idx, 0) + idf * tf_normalized
 
-        ranked_chunks = sorted(
+        return sorted(
             final_scores.items(),
             key=lambda item: item[1],
             reverse=True
+        )
+
+    def score_normalization(self, bm25_score):
+
+
+        if not bm25_score:
+            return []
+
+        values = [score for _, score in bm25_score]
+
+        min_score = min(values)
+        max_score = max(values)
+
+        if max_score == min_score:
+            return [(idx, 1.0) for idx, _ in bm25_score]
+
+        return [
+            (idx, (score - min_score) / (max_score - min_score))
+            for idx, score in bm25_score
+        ]
+
+    def weighted_combination(self, normalized_bm25_score, normalized_semantic_score):
+
+        alpha = 0
+
+        bm25_scores = dict(normalized_bm25_score)
+        semantic_scores = dict(normalized_semantic_score)
+
+        all_indices = set(bm25_scores) | set(semantic_scores)
+
+        weighted_scores = []
+
+        for idx in all_indices:
+
+            bm25 = bm25_scores.get(idx, 0.0)
+            semantic = semantic_scores.get(idx, 0.0)
+
+            score = alpha * bm25 + (1 - alpha) * semantic
+
+            weighted_scores.append((idx, score))
+
+        return sorted(
+            weighted_scores,
+            key=lambda item: item[1],
+            reverse=True
+        )
+
+    def retrieve(self, query: str, k: int, index_folder):
+
+        bm25_score = self.bm25_score(query, index_folder)
+        semantic_score = self.semantic_score(query, k, index_folder)
+
+        normalized_bm25_score = self.score_normalization(bm25_score)
+        normalized_semantic_score = self.score_normalization(semantic_score)
+
+        weighted_score = self.weighted_combination(
+            normalized_bm25_score,
+            normalized_semantic_score
         )
 
         index_file = index_folder / "chunks.pkl"
@@ -124,5 +214,5 @@ class BM25Retriever:
 
         return [
             chunks[idx]
-            for idx, _ in ranked_chunks[:k]
+            for idx, _ in weighted_score[:k]
         ]

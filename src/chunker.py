@@ -3,11 +3,11 @@ import math
 import uuid
 from pathlib import Path
 from .base_models import MinimalSource
-from sentence_transformers import SentenceTransformer
 from langchain_core.documents import Document
 from .semantic_spliter import SemanticSpliter
 from .utils import html_separators, shell_separators
 from .splitters import py_splitter, separators_splitter, language_splitter
+from .MiniLM_model import MiniLM
 
 class Chunker(SemanticSpliter):
 
@@ -15,9 +15,7 @@ class Chunker(SemanticSpliter):
         self.max_chunk_size = max_chunk_size
         self.chunk_overlap = math.floor(max_chunk_size * 0.3)
 
-        self.embedding_model = SentenceTransformer(
-            "all-MiniLM-L6-v2"
-        )
+        self.embedding_model = MiniLM().embedding_model
 
     def add_metadata(self, chunks, path):
 

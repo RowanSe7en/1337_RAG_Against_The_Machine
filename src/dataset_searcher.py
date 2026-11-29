@@ -20,14 +20,14 @@ def dataset_searcher(dataset_path, k, save_directory):
 
     RagDataset(**questions)
 
+    bm25Retriever = BM25Retriever()
+
     for question in tqdm(rag_questions, desc="Searching datasets", unit="question"):
 
         answer_dict = {}
-        # UnansweredQuestion(**e)
         question_id = question['question_id']
         question = question['question']
 
-        bm25Retriever = BM25Retriever()
         best_matches = bm25Retriever.retrieve(question, k, Path(processed_path))
 
         answer_dict['question_id'] = question_id
