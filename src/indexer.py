@@ -4,7 +4,19 @@ from src.chunker import Chunker
 from src.retriever import BM25Retriever
 from tqdm import tqdm
 from .utils import UNSUPPORTED_EXTENSIONS, corpus_path, processed_path
+import hashlib
+import json
 
+def hash_id(path):
+
+    sha256 = hashlib.sha256()
+
+    with open(path, "rb") as my_file:
+
+        for chunk in iter(lambda: my_file.read(4096), b""):
+            sha256.update(chunk)
+
+    return sha256.hexdigest()
 
 def indexer(max_chunk_size):
 
@@ -18,24 +30,59 @@ def indexer(max_chunk_size):
     chunker = Chunker(max_chunk_size)
     paths = list(Path(corpus_path).rglob("*"))
 
+    dire = Path(processed_path)
+    index_file = dire / "chunks.pkl"
+    hash_metadata_file = dire / "hash_metadata.json"
+    index_embeddings_file = dire / "embeddings.pkl"
+
+    try:
+        with open(hash_metadata_file, 'r') as my_file:
+            hashed_metadata = json.load(my_file)
+    except FileNotFoundError:
+        hashed_metadata = {}
+    except json.decoder.JSONDecodeError:
+        hashed_metadata = {}
+        
+    hash_metadata = hashed_metadata
+
     for path in tqdm(
         paths,
         desc="Chunking files",
         unit="file",
     ):
-        if ".git" in path.parts:
+        if ".git" in path.parts or (str(path) in hashed_metadata and hashed_metadata[str(path)]["hash"] == hash_id(str(path))):
             continue
+
+        if str(path) in hashed_metadata and hashed_metadata[str(path)]["hash"] != hash_id(str(path)):
+
+            with open(index_file, "rb") as my_file:
+                imported_chunks = pickle.load(my_file)
+
+            with open(index_embeddings_file, "rb") as my_file:
+                imported_embeddings = pickle.load(my_file)
+
+            imported_chunks = [
+                chunk for chunk in imported_chunks
+                if chunk.metadata["hash"] != hashed_metadata[str(path)]["hash"]
+            ]
+
+            chunk_ids = {chunk.id for chunk in imported_chunks}
+
+            imported_embeddings = [
+                emb for emb in imported_embeddings
+                if emb["id"] in chunk_ids
+            ]
 
         if path.is_file() and path.suffix not in UNSUPPORTED_EXTENSIONS:
             chunks, embeddings = chunker.split_file(path)
             all_chunks.extend(chunks)
             all_embeddings.extend(embeddings)
+            hash_metadata[str(path)] = {"ids": [str(chunk.id) for chunk in all_chunks], "hash": hash_id(str(path))}
 
-    dire = Path(processed_path)
+    with open(hash_metadata_file, 'w') as my_file:
+        json.dump(hash_metadata, my_file, indent=4)
+
     dire.mkdir(parents=True, exist_ok=True)
-
-    index_file = dire / "chunks.pkl"
-    index_embeddings_file = dire / "embeddings.pkl"
 
     with open(index_file, "wb") as my_file:
         pickle.dump(all_chunks, my_file)

@@ -6,7 +6,6 @@ from .dataset_searcher import dataset_searcher
 from .dataset_answer import dataset_answer
 from .responder import responder
 from .evaluater import evaluater
-from .delete import aa
 from .utils import processed_path, max_chunk_size, k, dataset_docs_path, search_results_dir_path, student_search_results_path, answered_dataset_code_path
 
 
@@ -32,9 +31,12 @@ def answer_dataset(student_search_results_path=student_search_results_path, k=5,
 def evaluate(student_search_results_path=student_search_results_path, dataset_path=answered_dataset_code_path):
     evaluater(Path(student_search_results_path), Path(dataset_path))
 
-def a():
-    aa()
 
 if __name__ == "__main__":
 
     fire.Fire()
+    # try:
+    #     fire.Fire()
+
+    # except Exception as error:
+    #     print(error)

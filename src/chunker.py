@@ -8,6 +8,18 @@ from .semantic_spliter import SemanticSpliter
 from .utils import html_separators, shell_separators
 from .splitters import py_splitter, separators_splitter, language_splitter
 from .MiniLM_model import MiniLM
+import hashlib
+
+def hash_id(path):
+
+    sha256 = hashlib.sha256()
+
+    with open(path, "rb") as my_file:
+
+        for chunk in iter(lambda: my_file.read(4096), b""):
+            sha256.update(chunk)
+
+    return sha256.hexdigest()
 
 class Chunker(SemanticSpliter):
 
@@ -25,6 +37,7 @@ class Chunker(SemanticSpliter):
             chunk.metadata["file_path"] = path
             id = uuid.uuid4()
             chunk.id = id
+            chunk.metadata["hash"] = hash_id(str(path))
 
             if "start_index" in chunk.metadata:
                 start = chunk.metadata.pop("start_index")
