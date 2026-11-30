@@ -1,4 +1,3 @@
-
 import math
 import uuid
 from pathlib import Path
@@ -36,7 +35,7 @@ class Chunker(SemanticSpliter):
         for chunk in chunks:
             chunk.metadata["file_path"] = path
             id = uuid.uuid4()
-            chunk.id = id
+            chunk.id = str(id)
             chunk.metadata["hash"] = hash_id(str(path))
 
             if "start_index" in chunk.metadata:
@@ -54,7 +53,7 @@ class Chunker(SemanticSpliter):
             )
 
             embedded_chunk = {}
-            embedded_chunk['id'] = id
+            embedded_chunk['id'] = str(id)
             embedded_chunk['embeddings'] = self.embedding_model.encode(
                                                 chunk.page_content,
                                                 normalize_embeddings=True,

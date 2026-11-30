@@ -44,6 +44,7 @@ def indexer(max_chunk_size):
         hashed_metadata = {}
         
     hash_metadata = hashed_metadata
+    is_changed = False
 
     for path in tqdm(
         paths,
@@ -74,13 +75,17 @@ def indexer(max_chunk_size):
             ]
 
         if path.is_file() and path.suffix not in UNSUPPORTED_EXTENSIONS:
+            is_changed = True
+
             chunks, embeddings = chunker.split_file(path)
             all_chunks.extend(chunks)
             all_embeddings.extend(embeddings)
-            hash_metadata[str(path)] = {"ids": [str(chunk.id) for chunk in all_chunks], "hash": hash_id(str(path))}
+            hash_metadata[str(path)] = {"ids": [chunk.id for chunk in chunks], "hash": hash_id(str(path))}
 
-    with open(hash_metadata_file, 'w') as my_file:
-        json.dump(hash_metadata, my_file, indent=4)
+    if is_changed:
+
+        with open(hash_metadata_file, 'w') as my_file:
+            json.dump(hash_metadata, my_file, indent=4)
 
     dire.mkdir(parents=True, exist_ok=True)
 
