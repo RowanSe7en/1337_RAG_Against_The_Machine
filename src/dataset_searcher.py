@@ -32,8 +32,6 @@ def dataset_searcher(dataset_path, k, save_directory):
     except json.decoder.JSONDecodeError:
         cached_data = {}
 
-    bm25Retriever = BM25Retriever()
-
     cache_data = cached_data
     is_changed = False
 
@@ -44,7 +42,9 @@ def dataset_searcher(dataset_path, k, save_directory):
         question = question['question']
 
         if question not in cache_data or (question in cache_data and len(cache_data[question]["retrieved_sources"]) != k):
-            best_matches = bm25Retriever.retrieve(question, k, Path(processed_path))
+        
+            bm25Retriever = BM25Retriever()
+            best_matches = bm25Retriever.retrieve(question, k)
             is_changed = True
 
         else:
@@ -81,6 +81,7 @@ def dataset_searcher(dataset_path, k, save_directory):
     save_directory.mkdir(parents=True, exist_ok=True)
     search_results_file_path = Path(dataset_path).name
     save_file = save_directory / search_results_file_path
+
     with open(save_file, 'w') as my_file:
         json.dump(res_dict, my_file)
         print(f"Saved student_search_results to {save_file}")

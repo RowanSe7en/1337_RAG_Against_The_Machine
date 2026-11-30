@@ -5,7 +5,7 @@ from tqdm import tqdm
 from .model import ask_model, download_model
 from pathlib import Path
 
-def dataset_answer(student_search_results_path, k, save_directory):
+def dataset_responder(student_search_results_path, k, save_directory):
     model_path = download_model()
 
     tokenizer = AutoTokenizer.from_pretrained(model_path)

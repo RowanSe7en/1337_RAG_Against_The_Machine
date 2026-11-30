@@ -87,13 +87,16 @@ def indexer(max_chunk_size):
         with open(hash_metadata_file, 'w') as my_file:
             json.dump(hash_metadata, my_file, indent=4)
 
-    dire.mkdir(parents=True, exist_ok=True)
+        dire.mkdir(parents=True, exist_ok=True)
 
-    with open(index_file, "wb") as my_file:
-        pickle.dump(all_chunks, my_file)
+        with open(index_file, "wb") as my_file:
+            pickle.dump(all_chunks, my_file)
 
-    with open(index_embeddings_file, "wb") as my_file:
-        pickle.dump(all_embeddings, my_file)
+        with open(index_embeddings_file, "wb") as my_file:
+            pickle.dump(all_embeddings, my_file)
 
-    bm25Retriever = BM25Retriever()
-    bm25Retriever.bm25_index(all_chunks, dire)
+        bm25Retriever = BM25Retriever()
+        bm25Retriever.bm25_index(all_chunks, dire)
+
+    else:
+        print(f"Ingestion complete! Indexed Nothing, beacuse nothing changed")

@@ -1,8 +1,9 @@
 import re
 import pickle
 from tqdm import tqdm
+from pathlib import Path
 import numpy as np
-from .utils import STOP_WORDS
+from .utils import STOP_WORDS, processed_path
 import math
 from .MiniLM_model import MiniLM
 
@@ -22,7 +23,7 @@ def tokenize(text: str) -> list[str]:
 
 class BM25Retriever:
 
-    def __init__(self):
+    def init_model(self):
 
         self.embedding_model = MiniLM().embedding_model
 
@@ -48,8 +49,8 @@ class BM25Retriever:
         with open(embeddings_file, "rb") as my_file:
             retrieved_embedded_chunks = pickle.load(my_file)
 
-
-        query_embedding = self.embedding_model.encode(
+        embedding_model = MiniLM().embedding_model
+        query_embedding = embedding_model.encode(
             query,
             normalize_embeddings=True,
             convert_to_numpy=True
@@ -194,10 +195,10 @@ class BM25Retriever:
             reverse=True
         )
 
-    def retrieve(self, query: str, k: int, index_folder):
+    def retrieve(self, query: str, k: int):
 
-        bm25_score = self.bm25_score(query, index_folder)
-        semantic_score = self.semantic_score(query, k, index_folder)
+        bm25_score = self.bm25_score(query, Path(processed_path))
+        semantic_score = self.semantic_score(query, k, Path(processed_path))
 
         normalized_bm25_score = self.score_normalization(bm25_score)
         normalized_semantic_score = self.score_normalization(semantic_score)
@@ -207,7 +208,7 @@ class BM25Retriever:
             normalized_semantic_score
         )
 
-        index_file = index_folder / "chunks.pkl"
+        index_file = Path(processed_path) / "chunks.pkl"
 
         with open(index_file, "rb") as my_file:
             chunks = pickle.load(my_file)

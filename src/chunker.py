@@ -23,10 +23,9 @@ def hash_id(path):
 class Chunker(SemanticSpliter):
 
     def __init__(self, max_chunk_size: int):
+    
         self.max_chunk_size = max_chunk_size
         self.chunk_overlap = math.floor(max_chunk_size * 0.3)
-
-        self.embedding_model = MiniLM().embedding_model
 
     def add_metadata(self, chunks, path):
 
@@ -54,7 +53,8 @@ class Chunker(SemanticSpliter):
 
             embedded_chunk = {}
             embedded_chunk['id'] = str(id)
-            embedded_chunk['embeddings'] = self.embedding_model.encode(
+            embedding_model = MiniLM().embedding_model
+            embedded_chunk['embeddings'] = embedding_model.encode(
                                                 chunk.page_content,
                                                 normalize_embeddings=True,
                                                 convert_to_numpy=True,

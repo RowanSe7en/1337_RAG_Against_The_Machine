@@ -29,7 +29,7 @@ index:
 	uv run python -m src index --max_chunk_size $(MAX_CHUNK_SIZE)
 
 search:
-	uv run python -m src search "$(QUERY)" --k $(K) --index_folder "$(INDEX_FOLDER)"
+	uv run python -m src search "$(QUERY)" --k $(K)
 
 answer:
 	uv run python -m src answer "$(QUERY)" --k $(K)
