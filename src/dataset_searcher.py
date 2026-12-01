@@ -34,6 +34,7 @@ def dataset_searcher(dataset_path, k, save_directory):
 
     cache_data = cached_data
     is_changed = False
+    model = None
 
     for question in tqdm(rag_questions, desc="Searching datasets", unit="question"):
 
@@ -42,13 +43,16 @@ def dataset_searcher(dataset_path, k, save_directory):
         question = question['question']
 
         if question not in cache_data or (question in cache_data and len(cache_data[question]["retrieved_sources"]) != k):
-        
-            bm25Retriever = BM25Retriever()
-            best_matches = bm25Retriever.retrieve(question, k)
+
+            if not model:
+                bm25Retriever = BM25Retriever()
+                model = bm25Retriever.embedding_model
+
+            best_matches = bm25Retriever.retrieve(question, k, model)
             is_changed = True
 
         else:
-            best_matches = best_matches = [
+            best_matches = [
                                 Document(**bm)
                                 for bm in cache_data[question]["retrieved_sources"]
                             ]

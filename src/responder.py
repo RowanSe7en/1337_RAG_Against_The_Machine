@@ -19,7 +19,7 @@ def responder(query, k):
     except (FileNotFoundError, json.decoder.JSONDecodeError):
         cache_data = {}
 
-    if query not in cache_data or k != len(cache_data[query]["retrieved_sources"]):
+    if query not in cache_data or (query in cache_data and k != len(cache_data[query]["retrieved_sources"])):
 
         retrieved_sources = searcher(query, k)
 

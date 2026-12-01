@@ -24,11 +24,15 @@ def searcher(query, k):
         cached_data = {}
 
     cache_data = cached_data
+    model = None
 
     if query not in cache_data or (query in cache_data and k != len(cache_data[query]["retrieved_sources"])):
 
-        bm25Retriever = BM25Retriever()
-        best_matches = bm25Retriever.retrieve(query, k)
+        if not model:
+            bm25Retriever = BM25Retriever()
+            model = bm25Retriever.embedding_model
+
+        best_matches = bm25Retriever.retrieve(query, k, model)
 
         cache_data[query] = {"retrieved_sources": [
                 bm.model_dump()

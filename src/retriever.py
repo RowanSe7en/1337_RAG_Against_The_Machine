@@ -23,7 +23,7 @@ def tokenize(text: str) -> list[str]:
 
 class BM25Retriever:
 
-    def init_model(self):
+    def __init__(self):
 
         self.embedding_model = MiniLM().embedding_model
 
@@ -42,15 +42,15 @@ class BM25Retriever:
         print(f"Ingestion complete! Indexed {len(chunks)} chunks under {index_folder}")
 
 
-    def semantic_score(self, query: str, k: int, index_folder):
+    def semantic_score(self, query: str, k: int, index_folder, model):
 
         embeddings_file = index_folder / "embeddings.pkl"
 
         with open(embeddings_file, "rb") as my_file:
             retrieved_embedded_chunks = pickle.load(my_file)
 
-        embedding_model = MiniLM().embedding_model
-        query_embedding = embedding_model.encode(
+        # embedding_model = MiniLM().embedding_model
+        query_embedding = model.encode(
             query,
             normalize_embeddings=True,
             convert_to_numpy=True
@@ -195,10 +195,10 @@ class BM25Retriever:
             reverse=True
         )
 
-    def retrieve(self, query: str, k: int):
+    def retrieve(self, query: str, k: int, model):
 
         bm25_score = self.bm25_score(query, Path(processed_path))
-        semantic_score = self.semantic_score(query, k, Path(processed_path))
+        semantic_score = self.semantic_score(query, k, Path(processed_path), model)
 
         normalized_bm25_score = self.score_normalization(bm25_score)
         normalized_semantic_score = self.score_normalization(semantic_score)

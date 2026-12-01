@@ -99,4 +99,4 @@ def indexer(max_chunk_size):
         bm25Retriever.bm25_index(all_chunks, dire)
 
     else:
-        print(f"Ingestion complete! Indexed Nothing, beacuse nothing changed")
+        print(f"Ingestion complete! Indexed Nothing, because nothing changed")

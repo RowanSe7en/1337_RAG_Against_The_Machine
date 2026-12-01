@@ -30,6 +30,7 @@ class Chunker(SemanticSpliter):
     def add_metadata(self, chunks, path):
 
         embeddings = []
+        embedding_model = None
 
         for chunk in chunks:
             chunk.metadata["file_path"] = path
@@ -53,7 +54,10 @@ class Chunker(SemanticSpliter):
 
             embedded_chunk = {}
             embedded_chunk['id'] = str(id)
-            embedding_model = MiniLM().embedding_model
+
+            if not embedding_model:
+                embedding_model = MiniLM().embedding_model
+
             embedded_chunk['embeddings'] = embedding_model.encode(
                                                 chunk.page_content,
                                                 normalize_embeddings=True,
