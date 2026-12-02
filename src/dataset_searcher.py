@@ -12,8 +12,11 @@ def dataset_searcher(dataset_path, k, save_directory):
         print("falling back to the default top-k = 5")
         k = 5
 
-    with open(dataset_path, 'r') as my_file:
-        questions = json.load(my_file)
+    try:
+        with open(dataset_path, 'r') as my_file:
+            questions = json.load(my_file)
+    except FileNotFoundError:
+        raise FileNotFoundError("Where is the UnansweredQuestions file, Not found")
 
     res_dict = {"search_results": [], "k": k}
 
@@ -34,7 +37,7 @@ def dataset_searcher(dataset_path, k, save_directory):
 
     cache_data = cached_data
     is_changed = False
-    model = None
+    embedding_model = None
 
     for question in tqdm(rag_questions, desc="Searching datasets", unit="question"):
 
@@ -42,39 +45,40 @@ def dataset_searcher(dataset_path, k, save_directory):
         question_id = question['question_id']
         question = question['question']
 
-        if question not in cache_data or (question in cache_data and len(cache_data[question]["retrieved_sources"]) != k):
+        if question.lower() not in cache_data or (question.lower() in cache_data and len(cache_data[question.lower()]["retrieved_sources"]) != k):
 
-            if not model:
+            if not embedding_model:
                 bm25Retriever = BM25Retriever()
-                model = bm25Retriever.embedding_model
+                embedding_model = bm25Retriever.embedding_model
 
-            best_matches = bm25Retriever.retrieve(question, k, model)
+            best_matches = bm25Retriever.retrieve(question, k, embedding_model)
             is_changed = True
+            retrieved_sources = []
+            for bm in best_matches:
+                file_dict = {}
+                file_dict['file_path'] = bm.metadata['file_path']
+                file_dict['first_character_index'] = bm.metadata['first_character_index']
+                file_dict['last_character_index'] = bm.metadata['last_character_index']
+                retrieved_sources.append(file_dict)
 
         else:
-            best_matches = [
-                                Document(**bm)
-                                for bm in cache_data[question]["retrieved_sources"]
-                            ]
+            retrieved_sources = cache_data[question.lower()]["retrieved_sources"]
 
         answer_dict['question_id'] = question_id
         answer_dict['question'] = question
-        answer_dict['retrieved_sources'] = []
+        answer_dict['retrieved_sources'] = retrieved_sources
 
-        for bm in best_matches:
-            file_dict = {}
-            file_dict['file_path'] = bm.metadata['file_path']
-            file_dict['first_character_index'] = bm.metadata['first_character_index']
-            file_dict['last_character_index'] = bm.metadata['last_character_index']
-            answer_dict['retrieved_sources'].append(file_dict)
+        # for bm in best_matches:
+        #     file_dict = {}
+        #     file_dict['file_path'] = bm.metadata['file_path']
+        #     file_dict['first_character_index'] = bm.metadata['first_character_index']
+        #     file_dict['last_character_index'] = bm.metadata['last_character_index']
+        #     answer_dict['retrieved_sources'].append(file_dict)
         res_dict['search_results'].append(answer_dict)
 
         MinimalSearchResults(**answer_dict)
 
-        cache_data[question] = {"retrieved_sources": [
-                bm.model_dump()
-                for bm in best_matches
-            ], "answer": None}
+        cache_data[question.lower()] = {"retrieved_sources": retrieved_sources, "answer": None}
 
     StudentSearchResults(**res_dict)
 

@@ -16,7 +16,7 @@ def search(query, k=5):
     best_matches = searcher(query, k)
 
     for bm in best_matches:
-        print(f"{bm.metadata['file_path']} [{bm.metadata['first_character_index']}:{bm.metadata['last_character_index']}]")
+        print(f"{bm['file_path']} [{bm['first_character_index']}:{bm['last_character_index']}]")
 
 def answer(query, k=k):
     print(responder(query, k))

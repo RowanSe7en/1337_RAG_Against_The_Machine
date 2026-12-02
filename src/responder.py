@@ -19,37 +19,43 @@ def responder(query, k):
     except (FileNotFoundError, json.decoder.JSONDecodeError):
         cache_data = {}
 
-    if query not in cache_data or (query in cache_data and k != len(cache_data[query]["retrieved_sources"])):
+    if (
+    query.lower() not in cache_data
+    or k != len(cache_data[query.lower()]["retrieved_sources"])
+    or not cache_data[query.lower()].get("answer")
+):
 
-        retrieved_sources = searcher(query, k)
+        if (
+            query.lower() not in cache_data
+            or k != len(cache_data[query.lower()]["retrieved_sources"])
+        ):
+            retrieved_sources = searcher(query, k)
+            cache_data.setdefault(query.lower(), {})["retrieved_sources"] = retrieved_sources
 
-        cache_data[query] = {
-            "retrieved_sources": [
-                source.model_dump()
-                for source in retrieved_sources
-            ],
-            "answer": None
-        }
+        else:
+            retrieved_sources = cache_data[query.lower()]["retrieved_sources"]
 
-    if not cache_data[query]["answer"]:
+        cache_data[query.lower()]["answer"] = None
+
+    if not cache_data[query.lower()]["answer"]:
 
         is_changed = True
 
-        retrieved_sources = [
-            Document(**source)
-            for source in cache_data[query]["retrieved_sources"]
-        ]
+        retrieved_sources = cache_data[query.lower()]["retrieved_sources"]
 
         chunks = []
 
         for i, source in enumerate(retrieved_sources, start=1):
 
-            with open(source.metadata["file_path"], 'r') as my_file:
-                content = my_file.read()
+            try:
+                with open(source["file_path"], 'r') as my_file:
+                    content = my_file.read()
+            except FileNotFoundError:
+                raise FileNotFoundError(f"Missing file {source["file_path"]}, why you deleted it")
 
             chunk_content = content[
-                source.metadata["first_character_index"]:
-                source.metadata["last_character_index"]
+                source["first_character_index"]:
+                source["last_character_index"]
             ]
 
             chunks.append(f"Chunk {i}:\n{chunk_content}")
@@ -63,10 +69,10 @@ def responder(query, k):
 
         answer = ask_model(model, tokenizer, query, retrieved_chunks)
 
-        cache_data[query]["answer"] = answer
+        cache_data[query.lower()]["answer"] = answer
 
     else:
-        answer = cache_data[query]["answer"]
+        answer = cache_data[query.lower()]["answer"]
 
     if is_changed:
         with open(cache_data_file, 'w') as my_file:

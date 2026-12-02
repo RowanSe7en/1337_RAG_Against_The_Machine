@@ -42,15 +42,17 @@ class BM25Retriever:
         print(f"Ingestion complete! Indexed {len(chunks)} chunks under {index_folder}")
 
 
-    def semantic_score(self, query: str, k: int, index_folder, model):
+    def semantic_score(self, query: str, k: int, index_folder, embedding_model):
 
         embeddings_file = index_folder / "embeddings.pkl"
 
-        with open(embeddings_file, "rb") as my_file:
-            retrieved_embedded_chunks = pickle.load(my_file)
-
+        try:
+            with open(embeddings_file, "rb") as my_file:
+                retrieved_embedded_chunks = pickle.load(my_file)
+        except FileNotFoundError:
+            raise FileNotFoundError("Where is my embeddings pickle file, Not found")
         # embedding_model = MiniLM().embedding_model
-        query_embedding = model.encode(
+        query_embedding = embedding_model.encode(
             query,
             normalize_embeddings=True,
             convert_to_numpy=True
@@ -74,9 +76,11 @@ class BM25Retriever:
 
         bm25_index = index_folder / "tokenized_data.pkl"
         
-        with open(bm25_index, "rb") as my_file:
-            retrieved_tokenized_chunks = pickle.load(my_file)
-
+        try:
+            with open(bm25_index, "rb") as my_file:
+                retrieved_tokenized_chunks = pickle.load(my_file)
+        except FileNotFoundError:
+            raise FileNotFoundError("Where is my tokenized_data pickle file, Not found")
         tf_list = []
         df_dict = {}
         inverted_index = {}
@@ -195,10 +199,10 @@ class BM25Retriever:
             reverse=True
         )
 
-    def retrieve(self, query: str, k: int, model):
+    def retrieve(self, query: str, k: int, embedding_model):
 
         bm25_score = self.bm25_score(query, Path(processed_path))
-        semantic_score = self.semantic_score(query, k, Path(processed_path), model)
+        semantic_score = self.semantic_score(query, k, Path(processed_path), embedding_model)
 
         normalized_bm25_score = self.score_normalization(bm25_score)
         normalized_semantic_score = self.score_normalization(semantic_score)
@@ -210,9 +214,11 @@ class BM25Retriever:
 
         index_file = Path(processed_path) / "chunks.pkl"
 
-        with open(index_file, "rb") as my_file:
-            chunks = pickle.load(my_file)
-
+        try:
+            with open(index_file, "rb") as my_file:
+                chunks = pickle.load(my_file)
+        except FileNotFoundError:
+            raise FileNotFoundError("Where is my index pickle file, Not found")
         return [
             chunks[idx]
             for idx, _ in weighted_score[:k]

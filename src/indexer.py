@@ -6,6 +6,7 @@ from tqdm import tqdm
 from .utils import UNSUPPORTED_EXTENSIONS, corpus_path, processed_path
 import hashlib
 import json
+from .MiniLM_model import MiniLM
 
 def hash_id(path):
 
@@ -45,6 +46,7 @@ def indexer(max_chunk_size):
         
     hash_metadata = hashed_metadata
     is_changed = False
+    embedding_model = None
 
     for path in tqdm(
         paths,
@@ -56,11 +58,17 @@ def indexer(max_chunk_size):
 
         if str(path) in hashed_metadata and hashed_metadata[str(path)]["hash"] != hash_id(str(path)):
 
-            with open(index_file, "rb") as my_file:
-                imported_chunks = pickle.load(my_file)
+            try:
+                with open(index_file, "rb") as my_file:
+                    imported_chunks = pickle.load(my_file)
+            except FileNotFoundError:
+                raise FileNotFoundError("Where is my index pickle file, Not found")
 
-            with open(index_embeddings_file, "rb") as my_file:
-                imported_embeddings = pickle.load(my_file)
+            try:
+                with open(index_embeddings_file, "rb") as my_file:
+                    imported_embeddings = pickle.load(my_file)
+            except FileNotFoundError:
+                raise FileNotFoundError("Where is my index embeddings file, Not found")
 
             imported_chunks = [
                 chunk for chunk in imported_chunks
@@ -77,7 +85,10 @@ def indexer(max_chunk_size):
         if path.is_file() and path.suffix not in UNSUPPORTED_EXTENSIONS:
             is_changed = True
 
-            chunks, embeddings = chunker.split_file(path)
+            if not embedding_model:
+                embedding_model = MiniLM().embedding_model
+
+            chunks, embeddings = chunker.split_file(path, embedding_model)
             all_chunks.extend(chunks)
             all_embeddings.extend(embeddings)
             hash_metadata[str(path)] = {"ids": [chunk.id for chunk in chunks], "hash": hash_id(str(path))}

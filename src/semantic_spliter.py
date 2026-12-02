@@ -10,6 +10,7 @@ class SemanticSpliter():
         self,
         text: str,
         source: str,
+        embedding_model
     ) -> list[Document]:
         """Split text using embedding-based semantic boundaries."""
 
@@ -31,7 +32,7 @@ class SemanticSpliter():
             for start, end in sentence_spans
         ]
 
-        embeddings = self.embedding_model.encode(
+        embeddings = embedding_model.encode(
             sentences,
             normalize_embeddings=True,
             convert_to_numpy=True,

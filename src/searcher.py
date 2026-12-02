@@ -24,32 +24,34 @@ def searcher(query, k):
         cached_data = {}
 
     cache_data = cached_data
-    model = None
+    embedding_model = None
 
-    if query not in cache_data or (query in cache_data and k != len(cache_data[query]["retrieved_sources"])):
+    if query.lower() not in cache_data or k != len(cache_data[query.lower()]["retrieved_sources"]):
 
-        if not model:
+        if not embedding_model:
             bm25Retriever = BM25Retriever()
-            model = bm25Retriever.embedding_model
+            embedding_model = bm25Retriever.embedding_model
 
-        best_matches = bm25Retriever.retrieve(query, k, model)
+        best_matches = bm25Retriever.retrieve(query, k, embedding_model)
 
-        cache_data[query] = {"retrieved_sources": [
-                bm.model_dump()
-                for bm in best_matches
-            ], "answer": None}
+        retrieved_sources = []
+        for bm in best_matches:
+            file_dict = {}
+            file_dict['file_path'] = bm.metadata['file_path']
+            file_dict['first_character_index'] = bm.metadata['first_character_index']
+            file_dict['last_character_index'] = bm.metadata['last_character_index']
+            retrieved_sources.append(file_dict)
+
+        cache_data[query.lower()] = {"retrieved_sources": retrieved_sources, "answer": None}
 
         with open(cache_data_file, 'w') as my_file:
             json.dump(cache_data, my_file, indent=4)
 
-        return best_matches
+        return retrieved_sources
 
     else:
 
-        best_matches = [
-                        Document(**bm)
-                        for bm in cache_data[query]["retrieved_sources"]
-                    ]
+        retrieved_sources = cache_data[query.lower()]["retrieved_sources"]
 
-        return best_matches
+        return retrieved_sources
 

@@ -4,11 +4,16 @@ from tqdm import tqdm
 
 def evaluater(student_search_results_path, dataset_path):
 
-    with open(student_search_results_path, 'r') as my_file:
-        student_search_results = json.load(my_file)
-
-    with open(dataset_path, 'r') as my_file:
-        dataset = json.load(my_file)
+    try:
+        with open(student_search_results_path, 'r') as my_file:
+            student_search_results = json.load(my_file)
+    except FileNotFoundError:
+        raise FileNotFoundError("Where is the student_search_results file, Not found")
+    try:
+        with open(dataset_path, 'r') as my_file:
+            dataset = json.load(my_file)
+    except FileNotFoundError:
+        raise FileNotFoundError("Where is the answered_dataset_code file, Not found")
 
     answerd = 0
     total = 0

@@ -6,7 +6,6 @@ from langchain_core.documents import Document
 from .semantic_spliter import SemanticSpliter
 from .utils import html_separators, shell_separators
 from .splitters import py_splitter, separators_splitter, language_splitter
-from .MiniLM_model import MiniLM
 import hashlib
 
 def hash_id(path):
@@ -27,10 +26,9 @@ class Chunker(SemanticSpliter):
         self.max_chunk_size = max_chunk_size
         self.chunk_overlap = math.floor(max_chunk_size * 0.3)
 
-    def add_metadata(self, chunks, path):
+    def add_metadata(self, chunks, path, embedding_model):
 
         embeddings = []
-        embedding_model = None
 
         for chunk in chunks:
             chunk.metadata["file_path"] = path
@@ -55,9 +53,6 @@ class Chunker(SemanticSpliter):
             embedded_chunk = {}
             embedded_chunk['id'] = str(id)
 
-            if not embedding_model:
-                embedding_model = MiniLM().embedding_model
-
             embedded_chunk['embeddings'] = embedding_model.encode(
                                                 chunk.page_content,
                                                 normalize_embeddings=True,
@@ -68,7 +63,7 @@ class Chunker(SemanticSpliter):
 
         return (chunks, embeddings)
 
-    def split_file(self, path: Path) -> list[Document]:
+    def split_file(self, path: Path, embedding_model) -> list[Document]:
         """Split a file into chunks."""
 
         with open(path, "r", errors="ignore") as myfile:
@@ -92,6 +87,6 @@ class Chunker(SemanticSpliter):
             chunks = language_splitter(self.max_chunk_size, self.chunk_overlap, "cpp", text)
 
         else:
-            chunks = self.semantic_split(text,str(path),)
+            chunks = self.semantic_split(text,str(path), embedding_model)
 
-        return self.add_metadata(chunks, str(path))
+        return self.add_metadata(chunks, str(path), embedding_model)

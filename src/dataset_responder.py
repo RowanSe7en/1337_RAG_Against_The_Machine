@@ -6,6 +6,7 @@ from tqdm import tqdm
 from .model import ask_model, download_model
 from pathlib import Path
 from .utils import processed_path
+from src.retriever import BM25Retriever
 
 def dataset_responder(student_search_results_path, k, save_directory):
 
@@ -19,36 +20,39 @@ def dataset_responder(student_search_results_path, k, save_directory):
     except (FileNotFoundError, json.decoder.JSONDecodeError):
         cache_data = {}
 
-    with open(student_search_results_path, 'r') as my_file:
-        retrived = json.load(my_file)
+    try:
+        with open(student_search_results_path, 'r') as my_file:
+            retrived = json.load(my_file)
+    except (FileNotFoundError, json.decoder.JSONDecodeError):
+        raise FileNotFoundError(f"Missing or misconfigured {student_search_results_path} file")
 
     all_retrived = retrived["search_results"]
 
     search_results = []
     model = None
+    embedding_model = None
 
     for retrive in tqdm(all_retrived, desc="Answering datasets", unit="question"):
 
         query = retrive["question"]
         r = {}
 
-        if query not in cache_data or (query in cache_data and (k != len(cache_data[query]["retrieved_sources"]) or not cache_data[query]["answer"])):
+        if query.lower() not in cache_data or not cache_data[query.lower()].get("answer"):
 
             is_changed = True
-
-            retrieved_sources = [
-                                Document(**bm)
-                                for bm in cache_data[query]["retrieved_sources"]
-                            ]
+            retrieved_sources = retrive["retrieved_sources"]
 
             chunks = []
 
             for i, source in enumerate(retrieved_sources, start=1):
-                with open(source.metadata["file_path"], 'r') as my_file:
-                    content = my_file.read()
-                    chunk_content = content[
-                        source.metadata["first_character_index"]:source.metadata["last_character_index"]
-                    ]
+                try:
+                    with open(source["file_path"], 'r') as my_file:
+                        content = my_file.read()
+                        chunk_content = content[
+                            source["first_character_index"]:source["last_character_index"]
+                        ]
+                except FileNotFoundError:
+                    raise FileNotFoundError("You modified the path or removed the file")
 
                 chunks.append(f"Chunk {i}:\n{chunk_content}")
 
@@ -62,15 +66,13 @@ def dataset_responder(student_search_results_path, k, save_directory):
 
             answer = ask_model(model, tokenizer, query, retrieved_chunks)
 
-            cache_data[query]["answer"] = answer
-            cache_data[query]["retrieved_sources"] = [
-                bm.model_dump()
-                for bm in retrieved_sources
-            ]
+            cache_data[query.lower()] = {
+                                "retrieved_sources":  retrieved_sources, "answer": answer
+                            }
 
         else:
 
-            answer = cache_data[query]["answer"]
+            answer = cache_data[query.lower()]["answer"]
 
 
         r["question_id"] = retrive["question_id"]
