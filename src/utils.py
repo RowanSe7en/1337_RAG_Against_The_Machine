@@ -80,6 +80,7 @@ shell_separators=[
     "",
 ]
 
+query = "How to configure the OpenAI server?"
 max_chunk_size = 1700
 k = 5
 

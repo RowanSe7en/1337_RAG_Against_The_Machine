@@ -107,7 +107,9 @@ def indexer(max_chunk_size):
             pickle.dump(all_embeddings, my_file)
 
         bm25Retriever = BM25Retriever()
-        bm25Retriever.bm25_index(all_chunks, dire)
+        message = bm25Retriever.bm25_index(all_chunks, dire)
 
     else:
-        print(f"Ingestion complete! Indexed Nothing, because nothing changed")
+        message = f"Ingestion complete! Indexed Nothing, because nothing changed"
+
+    return message

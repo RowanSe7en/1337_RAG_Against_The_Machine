@@ -39,7 +39,7 @@ class BM25Retriever:
         with open(tokenized_data, 'wb') as my_file:
             pickle.dump(tokenized_chunks, my_file)
 
-        print(f"Ingestion complete! Indexed {len(chunks)} chunks under {index_folder}")
+        return f"Ingestion complete! Indexed {len(chunks)} chunks under {index_folder}"
 
 
     def semantic_score(self, query: str, k: int, index_folder, embedding_model):
@@ -175,7 +175,7 @@ class BM25Retriever:
 
     def weighted_combination(self, normalized_bm25_score, normalized_semantic_score):
 
-        alpha = 0
+        alpha = 1
 
         bm25_scores = dict(normalized_bm25_score)
         semantic_scores = dict(normalized_semantic_score)

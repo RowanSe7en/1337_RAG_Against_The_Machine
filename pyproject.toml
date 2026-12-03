@@ -17,6 +17,7 @@ dependencies = [
     "langchain-huggingface>=1.2.3",
     "sentence-transformers>=6.3.0",
     "huggingface-hub>=1.33.0",
+    "fastapi[standard]>=0.162.5",
 ]
 
 [dependency-groups]

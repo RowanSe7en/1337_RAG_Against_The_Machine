@@ -66,12 +66,15 @@ def responder(query, k):
 
         tokenizer = AutoTokenizer.from_pretrained(model_path)
         model = AutoModelForCausalLM.from_pretrained(model_path)
+        print("Generating the answer..., please wait ~30s\n")
 
         answer = ask_model(model, tokenizer, query, retrieved_chunks)
 
         cache_data[query.lower()]["answer"] = answer
 
     else:
+        print("Fetching the answer from the cache...\n")
+
         answer = cache_data[query.lower()]["answer"]
 
     if is_changed:

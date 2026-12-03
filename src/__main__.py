@@ -6,19 +6,19 @@ from .dataset_searcher import dataset_searcher
 from .dataset_responder import dataset_responder
 from .responder import responder
 from .evaluater import evaluater
-from .utils import processed_path, max_chunk_size, k, dataset_docs_path, search_results_dir_path, student_search_results_path, answered_dataset_code_path
+from .utils import processed_path, max_chunk_size, k, dataset_docs_path, search_results_dir_path, student_search_results_path, answered_dataset_code_path, query
 
 
 def index(max_chunk_size=max_chunk_size):
-    indexer(max_chunk_size)
+    print(indexer(max_chunk_size))
 
-def search(query, k=5):
+def search(query=query, k=5):
     best_matches = searcher(query, k)
 
     for bm in best_matches:
         print(f"{bm['file_path']} [{bm['first_character_index']}:{bm['last_character_index']}]")
 
-def answer(query, k=k):
+def answer(query=query, k=k):
     print(responder(query, k))
 
 def search_dataset(dataset_path=dataset_docs_path, k=k, save_directory=search_results_dir_path):

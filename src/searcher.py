@@ -28,6 +28,8 @@ def searcher(query, k):
 
     if query.lower() not in cache_data or k != len(cache_data[query.lower()]["retrieved_sources"]):
 
+        print("Generating the search result...\n")
+
         if not embedding_model:
             bm25Retriever = BM25Retriever()
             embedding_model = bm25Retriever.embedding_model
@@ -50,7 +52,7 @@ def searcher(query, k):
         return retrieved_sources
 
     else:
-
+        print("Fetching the search result from the cache...\n")
         retrieved_sources = cache_data[query.lower()]["retrieved_sources"]
 
         return retrieved_sources

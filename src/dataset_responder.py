@@ -101,3 +101,5 @@ def dataset_responder(student_search_results_path, k, save_directory):
     with open(save_file, 'w') as my_file:
         json.dump(d, my_file)
         print(f"Saved student_search_results_and_answer to {save_file}")
+
+    return save_file

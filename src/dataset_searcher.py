@@ -93,3 +93,5 @@ def dataset_searcher(dataset_path, k, save_directory):
     with open(save_file, 'w') as my_file:
         json.dump(res_dict, my_file)
         print(f"Saved student_search_results to {save_file}")
+
+    return save_file
