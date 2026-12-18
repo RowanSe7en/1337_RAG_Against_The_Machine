@@ -27,6 +27,6 @@ def evaluater(student_search_results_path, dataset_path):
 
 
     print(f"Questions Evaluated {total}")
-    print(f"Recall@{len(search_results[0]["retrieved_sources"])} {answerd / total:.3f} ({(answerd / total) * 100:.1f}%)")
+    print(f"Recall@{len(search_results[0]['retrieved_sources'])} {answerd / total:.3f} ({(answerd / total) * 100:.1f}%)")
 
     return f"{(answerd / total) * 100:.1f}"

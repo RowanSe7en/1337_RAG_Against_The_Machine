@@ -6,6 +6,8 @@ from langchain_core.documents import Document
 from .semantic_spliter import SemanticSpliter
 from .utils import html_separators, shell_separators
 from .splitters import py_splitter, separators_splitter, language_splitter
+from .md_chunker import md_chunker
+from .py_chunker import code_chunker
 import hashlib
 
 def hash_id(path):
@@ -70,7 +72,11 @@ class Chunker(SemanticSpliter):
             text = myfile.read()
 
         if path.suffix == ".py":
-            chunks = py_splitter(self.max_chunk_size, self.chunk_overlap, text)
+            chunks = code_chunker(path, self.max_chunk_size)
+
+        elif path.suffix == ".md":
+
+            chunks = md_chunker(self.max_chunk_size, self.chunk_overlap, text, path)
 
         elif path.suffix in {".html", ".htm"}:
 

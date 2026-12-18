@@ -81,7 +81,7 @@ shell_separators=[
 ]
 
 query = "How to configure the OpenAI server?"
-max_chunk_size = 1700
+max_chunk_size = 2000
 k = 5
 
 processed_path = "data/processed"

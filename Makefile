@@ -10,7 +10,7 @@ EXPORT_VENV     = export UV_PROJECT_ENVIRONMENT="$(GOINFRE_DIR)/.venv"
 QUERY ?= How to configure the OpenAI server?
 K ?= 5
 
-MAX_CHUNK_SIZE ?= 1700
+MAX_CHUNK_SIZE ?= 2000
 INDEX_FOLDER ?= data/processed/
 DATASET_PATH ?= data/datasets/UnansweredQuestions/dataset_docs_public.json
 ANSWERED_DATASET_PATH ?= data/datasets/AnsweredQuestions/dataset_docs_public.json
@@ -42,6 +42,10 @@ answer_dataset:
 
 evaluate:
 	uv run python -m src evaluate --student_search_results_path "$(STUDENT_SEARCH_RESULT_PATH)" --dataset_path "$(ANSWERED_DATASET_PATH)"
+
+clear_cache:
+	@echo "Removing caches..."
+	@rm -fv data/processed/*
 
 debug:
 	uv run python -m pdb -m src

@@ -51,7 +51,7 @@ def responder(query, k):
                 with open(source["file_path"], 'r') as my_file:
                     content = my_file.read()
             except FileNotFoundError:
-                raise FileNotFoundError(f"Missing file {source["file_path"]}, why you deleted it")
+                raise FileNotFoundError(f"Missing file {source['file_path']}, why you deleted it")
 
             chunk_content = content[
                 source["first_character_index"]:
