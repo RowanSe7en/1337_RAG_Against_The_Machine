@@ -71,26 +71,8 @@ class Chunker(SemanticSpliter):
         with open(path, "r", errors="ignore") as myfile:
             text = myfile.read()
 
-        if path.suffix == ".py":
-            chunks = code_chunker(path, self.max_chunk_size)
-
-        elif path.suffix == ".md":
-
+        if path.suffix == ".md":
             chunks = md_chunker(self.max_chunk_size, self.chunk_overlap, text, path)
-
-        elif path.suffix in {".html", ".htm"}:
-
-            chunks = separators_splitter(self.max_chunk_size, self.chunk_overlap, html_separators, text)
-
-        elif path.suffix in {".sh", ".sample"}:
-
-            chunks = separators_splitter(self.max_chunk_size, self.chunk_overlap, shell_separators, text)
-
-        elif path.suffix == ".js":
-            chunks = language_splitter(self.max_chunk_size, self.chunk_overlap, "js", text)
-
-        elif path.suffix in {".h", ".hpp", ".cuh", ".cpp", ".cu", ".inl",}:
-            chunks = language_splitter(self.max_chunk_size, self.chunk_overlap, "cpp", text)
 
         else:
             chunks = self.semantic_split(text,str(path), embedding_model)
