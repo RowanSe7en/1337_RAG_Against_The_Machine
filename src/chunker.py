@@ -1,14 +1,13 @@
 import math
 import uuid
-from pathlib import Path
-from .base_models import MinimalSource
-from langchain_core.documents import Document
-from .semantic_spliter import SemanticSpliter
-from .utils import html_separators, shell_separators
-from .splitters import py_splitter, separators_splitter, language_splitter
-from .md_chunker import md_chunker
-from .py_chunker import code_chunker
 import hashlib
+from pathlib import Path
+from .md_chunker import md_chunker
+from .py_chunker import py_chunker
+from .base_models import MinimalSource
+from .semantic_spliter import SemanticSpliter
+from langchain_core.documents import Document
+from .fixed_size_chunker import fixed_size_chunker
 
 def hash_id(path):
 
@@ -33,18 +32,10 @@ class Chunker(SemanticSpliter):
         embeddings = []
 
         for chunk in chunks:
-            chunk.metadata["file_path"] = path
+
             id = uuid.uuid4()
             chunk.id = str(id)
             chunk.metadata["hash"] = hash_id(str(path))
-
-            if "start_index" in chunk.metadata:
-                start = chunk.metadata.pop("start_index")
-
-                chunk.metadata["first_character_index"] = start
-                chunk.metadata["last_character_index"] = (
-                    start + len(chunk.page_content)
-                )
 
             MinimalSource(
                 file_path=chunk.metadata["file_path"],
@@ -74,7 +65,10 @@ class Chunker(SemanticSpliter):
         if path.suffix == ".md":
             chunks = md_chunker(self.max_chunk_size, self.chunk_overlap, text, path)
 
+        elif path.suffix == ".py":
+            chunks = py_chunker(path, self.max_chunk_size)
+
         else:
-            chunks = self.semantic_split(text,str(path), embedding_model)
+            chunks = fixed_size_chunker(self.max_chunk_size, self.chunk_overlap, text, str(path))
 
         return self.add_metadata(chunks, str(path), embedding_model)

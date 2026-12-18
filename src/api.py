@@ -1,13 +1,12 @@
 
 from pathlib import Path
 from fastapi import FastAPI
-
 from .indexer import indexer
 from .searcher import searcher
-from .dataset_searcher import dataset_searcher
-from .dataset_responder import dataset_responder
 from .responder import responder
 from .evaluater import evaluater
+from .dataset_searcher import dataset_searcher
+from .dataset_responder import dataset_responder
 
 from .utils import (
     max_chunk_size, k, dataset_docs_path,

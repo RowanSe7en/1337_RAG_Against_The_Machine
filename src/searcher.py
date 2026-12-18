@@ -1,8 +1,7 @@
-from langchain_core.documents import Document
-from pathlib import Path
-from src.retriever import BM25Retriever
-from .utils import processed_path
 import json
+from pathlib import Path
+from .bm25 import BM25Retriever
+from .utils import processed_path
 
 def searcher(query, k):
 

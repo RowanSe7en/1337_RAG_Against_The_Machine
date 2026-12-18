@@ -45,14 +45,16 @@ def md_chunker(max_chunk_size, chunk_overlap, text, path) -> list[Document]:
         content = "\n".join(splitlines[start:new_last + 1])
 
         if start_idx != 0:
+
             new_start = max(0, start_idx - chunk_overlap)
             content = text[new_start:start_idx] + content
             start_idx = new_start
+
         chunks.append(
             Document(
                 page_content=content,
                 metadata={
-                    "file_path": path,
+                    "file_path": str(path),
                     "first_character_index": start_idx,
                     "last_character_index": start_idx + len(content),
                 },

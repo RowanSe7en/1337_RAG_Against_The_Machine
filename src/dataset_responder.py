@@ -1,12 +1,10 @@
-from langchain_core.documents import Document
-from transformers import AutoTokenizer, AutoModelForCausalLM
-from .base_models import StudentSearchResultsAndAnswer, MinimalAnswer
 import json
 from tqdm import tqdm
-from .model import ask_model, download_model
 from pathlib import Path
 from .utils import processed_path
-from src.retriever import BM25Retriever
+from .model import ask_model, download_model
+from transformers import AutoTokenizer, AutoModelForCausalLM
+from .base_models import StudentSearchResultsAndAnswer, MinimalAnswer
 
 def dataset_responder(student_search_results_path, k, save_directory):
 
@@ -30,7 +28,6 @@ def dataset_responder(student_search_results_path, k, save_directory):
 
     search_results = []
     model = None
-    embedding_model = None
 
     for retrive in tqdm(all_retrived, desc="Answering datasets", unit="question"):
 

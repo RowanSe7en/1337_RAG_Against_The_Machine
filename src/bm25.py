@@ -1,11 +1,11 @@
 import re
+import math
 import pickle
+import numpy as np
 from tqdm import tqdm
 from pathlib import Path
-import numpy as np
-from .utils import STOP_WORDS, processed_path
-import math
 from .MiniLM_model import MiniLM
+from .utils import STOP_WORDS, processed_path
 
 def tokenize(text: str) -> list[str]:
     """Tokenize natural language and code identifiers."""
@@ -27,7 +27,7 @@ class BM25Retriever:
 
         self.embedding_model = MiniLM().embedding_model
 
-    def bm25_index(self, chunks, index_folder):
+    def bm25_index(self, chunks, index_folder, old_chunks_len):
 
         tokenized_chunks = []
 
@@ -39,7 +39,7 @@ class BM25Retriever:
         with open(tokenized_data, 'wb') as my_file:
             pickle.dump(tokenized_chunks, my_file)
 
-        return f"Ingestion complete! Indexed {len(chunks)} chunks under {index_folder}"
+        return f"Ingestion complete! Indexed {len(chunks) - old_chunks_len} chunks under {index_folder}"
 
 
     def semantic_score(self, query: str, k: int, index_folder, embedding_model):

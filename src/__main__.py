@@ -2,11 +2,11 @@ import fire
 from pathlib import Path
 from .indexer import indexer
 from .searcher import searcher
+from .evaluater import evaluater
+from .responder import responder
 from .dataset_searcher import dataset_searcher
 from .dataset_responder import dataset_responder
-from .responder import responder
-from .evaluater import evaluater
-from .utils import processed_path, max_chunk_size, k, dataset_docs_path, search_results_dir_path, student_search_results_path, answered_dataset_code_path, query
+from .utils import max_chunk_size, k, dataset_docs_path, search_results_dir_path, student_search_results_path, answered_dataset_code_path, query
 
 
 def index(max_chunk_size=max_chunk_size):

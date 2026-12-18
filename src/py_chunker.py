@@ -3,7 +3,7 @@ import ast
 from langchain_core.documents import Document
 
 
-def code_chunker(path, max_chunk_size=1700):
+def py_chunker(path, max_chunk_size):
 
     chunk_overlap = int(max_chunk_size * 0.3)
 
@@ -49,14 +49,14 @@ def code_chunker(path, max_chunk_size=1700):
 
         for i in range(0, len(code), step):
 
-            chunk = code[i:i + max_chunk_size]
+            content = code[i:i + max_chunk_size]
 
             first = start + i
-            last = first + len(chunk) - 1
+            last = first + len(content) - 1
 
             chunks.append(
                 Document(
-                    page_content=chunk,
+                    page_content=content,
                     metadata={
                         "file_path": str(path),
                         "first_character_index": first,

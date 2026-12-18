@@ -1,6 +1,6 @@
 import json
-from .recall import check_recall_at_five
 from tqdm import tqdm
+from .recall import check_recall_at_five
 
 def evaluater(student_search_results_path, dataset_path):
 

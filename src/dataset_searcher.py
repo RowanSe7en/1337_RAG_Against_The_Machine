@@ -1,10 +1,9 @@
-from langchain_core.documents import Document
-from pathlib import Path
-from .base_models import RagDataset, MinimalSearchResults, StudentSearchResults
-from .retriever import BM25Retriever
-from tqdm import tqdm
 import json
+from tqdm import tqdm
+from pathlib import Path
+from .bm25 import BM25Retriever
 from .utils import processed_path
+from .base_models import RagDataset, MinimalSearchResults, StudentSearchResults
 
 def dataset_searcher(dataset_path, k, save_directory):
 

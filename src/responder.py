@@ -1,10 +1,9 @@
-from langchain_core.documents import Document
-from transformers import AutoTokenizer, AutoModelForCausalLM
+import json
+from pathlib import Path
 from .searcher import searcher
 from .utils import processed_path
-from pathlib import Path
 from .model import ask_model, download_model
-import json
+from transformers import AutoTokenizer, AutoModelForCausalLM
 
 
 def responder(query, k):
