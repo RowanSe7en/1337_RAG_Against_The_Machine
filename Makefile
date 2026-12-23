@@ -18,6 +18,9 @@ SAVE_DIRECTORY ?= data/output/search_results/UnansweredQuestions
 STUDENT_SEARCH_RESULT_PATH ?= data/output/search_results/UnansweredQuestions/dataset_docs_public.json
 STUDENT_SEARCH_RESULT_AND_ANSWER_PATH ?= data/output/search_results/UnansweredQuestions/StudentSearchResultsAndAnswer.json
 
+MAX_CONTEXT_LENGTH ?= 2000
+MOULINETTE ?= ./moulinette-ubuntu
+
 .PHONY: install run debug clean lint lint-strict
 
 install:
@@ -45,7 +48,11 @@ evaluate:
 
 clear_cache:
 	@echo "Removing caches..."
-	@rm -fv data/processed/*
+	@rm -fv data/processed/*.json
+
+clear_index:
+	@echo "Removing index..."
+	@rm -fv data/processed/*.pkl
 
 debug:
 	uv run python -m pdb -m src
@@ -104,3 +111,31 @@ fclean: clean
 re_goinfre: fclean_goinfre install
 
 re: fclean install
+
+search_private_code:
+	$(MAKE) search_dataset DATASET_PATH="data/private/UnansweredQuestions/dataset_code_private.json" K=$(K)
+	$(MOULINETTE) evaluate_student_search_results \
+		"data/output/search_results/UnansweredQuestions/dataset_code_private.json" \
+		"data/private/AnsweredQuestions/dataset_code_private.json" \
+		--k $(K) --max_context_length $(MAX_CONTEXT_LENGTH)
+
+search_private_docs:
+	$(MAKE) search_dataset DATASET_PATH="data/private/UnansweredQuestions/dataset_docs_private.json" K=$(K)
+	$(MOULINETTE) evaluate_student_search_results \
+		"data/output/search_results/UnansweredQuestions/dataset_docs_private.json" \
+		"data/private/AnsweredQuestions/dataset_docs_private.json" \
+		--k $(K) --max_context_length $(MAX_CONTEXT_LENGTH)
+
+search_public_docs:
+	$(MAKE) search_dataset DATASET_PATH="data/datasets/UnansweredQuestions/dataset_docs_public.json" K=$(K)
+	$(MOULINETTE) evaluate_student_search_results \
+		"data/output/search_results/UnansweredQuestions/dataset_docs_public.json" \
+		"data/datasets/AnsweredQuestions/dataset_docs_public.json" \
+		--k $(K) --max_context_length $(MAX_CONTEXT_LENGTH)
+
+search_public_code:
+	$(MAKE) search_dataset DATASET_PATH="data/datasets/UnansweredQuestions/dataset_code_public.json" K=$(K)
+	$(MOULINETTE) evaluate_student_search_results \
+		"data/output/search_results/UnansweredQuestions/dataset_code_public.json" \
+		"data/datasets/AnsweredQuestions/dataset_code_public.json" \
+		--k $(K) --max_context_length $(MAX_CONTEXT_LENGTH)

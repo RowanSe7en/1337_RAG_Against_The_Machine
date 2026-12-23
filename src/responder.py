@@ -19,10 +19,9 @@ def responder(query, k):
         cache_data = {}
 
     if (
-    query.lower() not in cache_data
-    or k != len(cache_data[query.lower()]["retrieved_sources"])
-    or not cache_data[query.lower()].get("answer")
-):
+        query.lower() not in cache_data
+        or k != len(cache_data[query.lower()]["retrieved_sources"])
+    ):
 
         if (
             query.lower() not in cache_data

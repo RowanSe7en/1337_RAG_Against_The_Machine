@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from .bm25 import BM25Retriever
+from .bm25 import BM25
 from .utils import processed_path
 
 def searcher(query, k):
@@ -23,17 +23,15 @@ def searcher(query, k):
         cached_data = {}
 
     cache_data = cached_data
-    embedding_model = None
 
     if query.lower() not in cache_data or k != len(cache_data[query.lower()]["retrieved_sources"]):
 
-        print("Generating the search result...\n")
+        print("Generating the search result...")
 
-        if not embedding_model:
-            bm25Retriever = BM25Retriever()
-            embedding_model = bm25Retriever.embedding_model
+        bm25 = BM25()
+        embedding_model = bm25.embedding_model
 
-        best_matches = bm25Retriever.retrieve(query, k, embedding_model)
+        best_matches = bm25.retrieve(query, k, embedding_model)
 
         retrieved_sources = []
         for bm in best_matches:
@@ -51,7 +49,7 @@ def searcher(query, k):
         return retrieved_sources
 
     else:
-        print("Fetching the search result from the cache...\n")
+        print("Fetching the search result from the cache...")
         retrieved_sources = cache_data[query.lower()]["retrieved_sources"]
 
         return retrieved_sources

@@ -1,6 +1,5 @@
 import math
 import uuid
-import hashlib
 from pathlib import Path
 from .md_chunker import md_chunker
 from .py_chunker import py_chunker
@@ -8,17 +7,8 @@ from .base_models import MinimalSource
 from .semantic_spliter import SemanticSpliter
 from langchain_core.documents import Document
 from .fixed_size_chunker import fixed_size_chunker
+from .hasher256 import hash_it
 
-def hash_id(path):
-
-    sha256 = hashlib.sha256()
-
-    with open(path, "rb") as my_file:
-
-        for chunk in iter(lambda: my_file.read(4096), b""):
-            sha256.update(chunk)
-
-    return sha256.hexdigest()
 
 class Chunker(SemanticSpliter):
 
@@ -27,7 +17,7 @@ class Chunker(SemanticSpliter):
         self.max_chunk_size = max_chunk_size
         self.chunk_overlap = math.floor(max_chunk_size * 0.3)
 
-    def add_metadata(self, chunks, path, embedding_model):
+    def embedding_and_ids(self, chunks, path, embedding_model):
 
         embeddings = []
 
@@ -35,7 +25,7 @@ class Chunker(SemanticSpliter):
 
             id = uuid.uuid4()
             chunk.id = str(id)
-            chunk.metadata["hash"] = hash_id(str(path))
+            chunk.metadata["hash"] = hash_it(str(path))
 
             MinimalSource(
                 file_path=chunk.metadata["file_path"],
@@ -71,4 +61,4 @@ class Chunker(SemanticSpliter):
         else:
             chunks = fixed_size_chunker(self.max_chunk_size, self.chunk_overlap, text, str(path))
 
-        return self.add_metadata(chunks, str(path), embedding_model)
+        return self.embedding_and_ids(chunks, str(path), embedding_model)

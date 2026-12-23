@@ -1,25 +1,12 @@
 import json
 import pickle
-import hashlib
 from tqdm import tqdm
 from pathlib import Path
 from .chunker import Chunker
 from .MiniLM_model import MiniLM
-from .bm25 import BM25Retriever
+from .bm25 import BM25
 from .utils import UNSUPPORTED_EXTENSIONS, corpus_path, processed_path
-
-
-def hash_id(path):
-
-    sha256 = hashlib.sha256()
-
-    with open(path, "rb") as my_file:
-
-        for chunk in iter(lambda: my_file.read(4096), b""):
-            sha256.update(chunk)
-
-    return sha256.hexdigest()
-
+from .hasher256 import hash_it
 
 def indexer(max_chunk_size):
 
@@ -70,8 +57,8 @@ def indexer(max_chunk_size):
         if path.suffix in UNSUPPORTED_EXTENSIONS:
             continue
 
-        current_hash = hash_id(str(path))
         path_str = str(path)
+        current_hash = hash_it(path_str)
 
         if (
             path_str in cached_hash_metadata
@@ -98,7 +85,8 @@ def indexer(max_chunk_size):
             ]
 
         if embedding_model is None:
-            embedding_model = MiniLM().embedding_model
+            bm25 = BM25()
+            embedding_model = bm25.embedding_model
 
         chunks, embeddings = chunker.split_file(path, embedding_model)
 
@@ -152,8 +140,7 @@ def indexer(max_chunk_size):
         with open(index_embeddings_file, "wb") as my_file:
             pickle.dump(all_embeddings, my_file)
 
-        bm25Retriever = BM25Retriever()
-        message = bm25Retriever.bm25_index(all_chunks, dire, old_chunks_len)
+        message = bm25.bm25_index(all_chunks, dire, old_chunks_len)
 
     else:
         message = "Ingestion complete! Indexed Nothing, because nothing changed"

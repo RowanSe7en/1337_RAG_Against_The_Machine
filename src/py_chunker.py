@@ -1,20 +1,21 @@
 
 import ast
 from langchain_core.documents import Document
+from .fixed_size_chunker import fixed_size_chunker
 
 
 def py_chunker(path, max_chunk_size):
 
     chunk_overlap = int(max_chunk_size * 0.3)
 
-    with open(path, "r") as my_file:
+    with open(path, "r", encoding="utf-8") as my_file:
         source_code = my_file.read()
 
-    tree = ast.parse(source_code)
     chunks = []
-
     lines = source_code.splitlines(keepends=True)
+    tree = ast.parse(source_code)
 
+    # Calculate the starting character index of every line.
     line_offsets = []
     position = 0
 
@@ -22,50 +23,60 @@ def py_chunker(path, max_chunk_size):
         line_offsets.append(position)
         position += len(line)
 
-    def get_index(line, column):
-        prefix = lines[line - 1].encode()[:column].decode()
-        return line_offsets[line - 1] + len(prefix)
-
     for node in tree.body:
 
-        if not hasattr(node, "end_lineno"):
-            continue
+        if isinstance(node, (ast.FunctionDef, ast.ClassDef, ast.AsyncFunctionDef)):
 
-        start_line = node.lineno
+            start_line = node.lineno - 1
+            end_line = node.end_lineno
 
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            # Include decorators.
             if node.decorator_list:
-                start_line = min(d.lineno for d in node.decorator_list)
-
-        start = get_index(start_line, 0)
-        end = get_index(node.end_lineno, node.end_col_offset)
-
-        code = source_code[start:end]
-
-        if not code.strip():
-            continue
-
-        step = max_chunk_size - chunk_overlap
-
-        for i in range(0, len(code), step):
-
-            content = code[i:i + max_chunk_size]
-
-            first = start + i
-            last = first + len(content) - 1
-
-            chunks.append(
-                Document(
-                    page_content=content,
-                    metadata={
-                        "file_path": str(path),
-                        "first_character_index": first,
-                        "last_character_index": last,
-                    },
+                start_line = min(
+                    start_line,
+                    min(d.lineno - 1 for d in node.decorator_list)
                 )
-            )
 
-            if i + max_chunk_size >= len(code):
-                break
+            first = line_offsets[start_line]
+            last = sum(len(line) for line in lines[:end_line])
+
+            content = source_code[first:last]
+
+            if len(content) <= max_chunk_size:
+
+                chunks.append(
+                    Document(
+                        page_content=content,
+                        metadata={
+                            "file_path": str(path),
+                            "first_character_index": first,
+                            "last_character_index": last - 1,
+                        }
+                    )
+                )
+
+            else:
+
+                fixed_chunks = fixed_size_chunker(
+                    max_chunk_size,
+                    chunk_overlap,
+                    content,
+                    str(path),
+                )
+
+                for chunk in fixed_chunks:
+                    chunk.metadata["first_character_index"] += first
+                    chunk.metadata["last_character_index"] += first
+
+                chunks.extend(fixed_chunks)
+
+    # If no functions or classes were found, chunk the entire file.
+    if not chunks:
+        return fixed_size_chunker(
+            max_chunk_size,
+            chunk_overlap,
+            source_code,
+            str(path),
+        )
 
     return chunks

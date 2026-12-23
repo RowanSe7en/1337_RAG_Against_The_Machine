@@ -1,7 +1,7 @@
 import json
 from tqdm import tqdm
 from pathlib import Path
-from .bm25 import BM25Retriever
+from .bm25 import BM25
 from .utils import processed_path
 from .base_models import RagDataset, MinimalSearchResults, StudentSearchResults
 
@@ -47,10 +47,10 @@ def dataset_searcher(dataset_path, k, save_directory):
         if question.lower() not in cache_data or (question.lower() in cache_data and len(cache_data[question.lower()]["retrieved_sources"]) != k):
 
             if not embedding_model:
-                bm25Retriever = BM25Retriever()
-                embedding_model = bm25Retriever.embedding_model
+                bm25 = BM25()
+                embedding_model = bm25.embedding_model
 
-            best_matches = bm25Retriever.retrieve(question, k, embedding_model)
+            best_matches = bm25.retrieve(question, k, embedding_model)
             is_changed = True
             retrieved_sources = []
             for bm in best_matches:
@@ -90,7 +90,7 @@ def dataset_searcher(dataset_path, k, save_directory):
     save_file = save_directory / search_results_file_path
 
     with open(save_file, 'w') as my_file:
-        json.dump(res_dict, my_file)
+        json.dump(res_dict, my_file, indent=4)
         print(f"Saved student_search_results to {save_file}")
 
     return save_file

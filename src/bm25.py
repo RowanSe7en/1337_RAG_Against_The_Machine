@@ -21,7 +21,7 @@ def tokenize(text: str) -> list[str]:
     ]
 
 
-class BM25Retriever:
+class BM25:
 
     def __init__(self):
 
@@ -32,14 +32,64 @@ class BM25Retriever:
         tokenized_chunks = []
 
         for chunk in tqdm(chunks, desc="Tokenizing chunks", unit="chunk"):
-            tokenized_chunks.append(tokenize(chunk.page_content))     
+            tokenized_chunks.append(tokenize(chunk.page_content))
 
         tokenized_data = index_folder / "tokenized_data.pkl"
 
-        with open(tokenized_data, 'wb') as my_file:
+        with open(tokenized_data, "wb") as my_file:
             pickle.dump(tokenized_chunks, my_file)
 
-        return f"Ingestion complete! Indexed {len(chunks) - old_chunks_len} chunks under {index_folder}"
+        df_dict = {}
+        inverted_index = {}
+        doc_lengths = []
+        all_chunks_len = 0
+
+        for idx, chunk in enumerate(tokenized_chunks):
+
+            chunk_len = len(chunk)
+            doc_lengths.append(chunk_len)
+            all_chunks_len += chunk_len
+
+            tokens_counter = {}
+
+            for token in chunk:
+                tokens_counter[token] = tokens_counter.get(token, 0) + 1
+
+            for token, tf in tokens_counter.items():
+
+                df_dict[token] = df_dict.get(token, 0) + 1
+
+                # inverted index: token: {idx: tf, idx :tf}
+                if token not in inverted_index:
+                    inverted_index[token] = {}
+
+                inverted_index[token][idx] = tf
+
+        n = len(tokenized_chunks)
+        avg_dl = all_chunks_len / n if n > 0 else 0
+
+        bm25_data = {
+            "n": n,
+            "avg_dl": avg_dl,
+            "df_dict": df_dict,
+            "inverted_index": inverted_index,
+            "doc_lengths": doc_lengths
+        }
+
+        bm25_index = index_folder / "bm25_data.pkl"
+
+        with open(bm25_index, "wb") as my_file:
+            pickle.dump(bm25_data, my_file)
+
+        difference = len(chunks) - old_chunks_len
+
+        if difference > 0:
+            return f"Ingestion complete! Indexed {difference} chunks under {index_folder}"
+
+        elif difference < 0:
+            return f"Ingestion complete! Removed {abs(difference)} chunks from {index_folder}"
+
+        return f"Ingestion complete! No change in chunk count under {index_folder}"
 
 
     def semantic_score(self, query: str, k: int, index_folder, embedding_model):
@@ -51,7 +101,7 @@ class BM25Retriever:
                 retrieved_embedded_chunks = pickle.load(my_file)
         except FileNotFoundError:
             raise FileNotFoundError("Where is my embeddings pickle file, Not found")
-        # embedding_model = MiniLM().embedding_model
+
         query_embedding = embedding_model.encode(
             query,
             normalize_embeddings=True,
@@ -72,73 +122,44 @@ class BM25Retriever:
             for idx in top_indices
         ]
 
-    def bm25_score(self, query: str, index_folder):
+    def bm25_score(self, query: str, k: int, index_folder):
 
-        bm25_index = index_folder / "tokenized_data.pkl"
-        
+        bm25_index = index_folder / "bm25_data.pkl"
+
         try:
             with open(bm25_index, "rb") as my_file:
-                retrieved_tokenized_chunks = pickle.load(my_file)
+                bm25_data = pickle.load(my_file)
         except FileNotFoundError:
-            raise FileNotFoundError("Where is my tokenized_data pickle file, Not found")
-        tf_list = []
-        df_dict = {}
-        inverted_index = {}
-        all_chunks_len = 0
-    
-        for idx, chunk in enumerate(retrieved_tokenized_chunks, start=0):
-            all_chunks_len += len(chunk)
-            tf_dict = {"idx": idx, "len": len(chunk)}
-            tokens_dict = {}
-            for token in chunk:
-                if token in tokens_dict:
-                    tokens_dict[token] += 1
-                else:
-                    tokens_dict[token] = 1
+            raise FileNotFoundError("Where is my BM25 index pickle file, Not found")
 
-            for token in tokens_dict:
-                if token in df_dict:
-                    df_dict[token] += 1
-                else:
-                    df_dict[token] = 1
+        n = bm25_data["n"]
+        avg_dl = bm25_data["avg_dl"]
+        df_dict = bm25_data["df_dict"]
+        inverted_index = bm25_data["inverted_index"]
+        doc_lengths = bm25_data["doc_lengths"]
 
-            for token in tokens_dict:
-                if token in inverted_index:
-                    inverted_index[token][idx] = tokens_dict[token]
-                else:
-                    inverted_index[token] = {idx: tokens_dict[token]}
+        query_tokens = set(tokenize(query))
 
-            tf_dict["tokens"] = tokens_dict
-            tf_list.append(tf_dict)
-
-        query_tokens = tokenize(query)
-
-        idf_scores = {}
-
-        for token in query_tokens:
-            if token not in idf_scores and token in df_dict:
-                n = len(retrieved_tokenized_chunks)
-                df = df_dict[token]
-                norm = 0.5
-                idf = math.log(1 + ((n - df + norm) / (df + norm)))
-
-                idf_scores[token] = idf
-
-        avg_dl = all_chunks_len / len(retrieved_tokenized_chunks)
-
+        norm = 0.5
         k1 = 1.5
         b = 0.75
 
         final_scores = {}
 
         for token in query_tokens:
+
             if token not in inverted_index:
                 continue
 
-            idf = idf_scores[token]
+            df = df_dict[token]
+
+            idf = math.log(
+                1 + ((n - df + norm) / (df + norm))
+            )
 
             for idx, tf in inverted_index[token].items():
-                chunk_len = tf_list[idx]["len"]
+
+                chunk_len = doc_lengths[idx]
 
                 tf_normalized = (
                     tf * (k1 + 1)
@@ -146,16 +167,17 @@ class BM25Retriever:
                     tf + k1 * (1 - b + b * (chunk_len / avg_dl))
                 )
 
-                final_scores[idx] = final_scores.get(idx, 0) + idf * tf_normalized
+                final_scores[idx] = (
+                    final_scores.get(idx, 0) + idf * tf_normalized
+                )
 
         return sorted(
             final_scores.items(),
             key=lambda item: item[1],
             reverse=True
-        )
+        )[:k]
 
     def score_normalization(self, bm25_score):
-
 
         if not bm25_score:
             return []
@@ -175,7 +197,7 @@ class BM25Retriever:
 
     def weighted_combination(self, normalized_bm25_score, normalized_semantic_score):
 
-        alpha = 1
+        alpha = 0.4
 
         bm25_scores = dict(normalized_bm25_score)
         semantic_scores = dict(normalized_semantic_score)
@@ -201,7 +223,7 @@ class BM25Retriever:
 
     def retrieve(self, query: str, k: int, embedding_model):
 
-        bm25_score = self.bm25_score(query, Path(processed_path))
+        bm25_score = self.bm25_score(query, k, Path(processed_path))
         semantic_score = self.semantic_score(query, k, Path(processed_path), embedding_model)
 
         normalized_bm25_score = self.score_normalization(bm25_score)
@@ -219,6 +241,7 @@ class BM25Retriever:
                 chunks = pickle.load(my_file)
         except FileNotFoundError:
             raise FileNotFoundError("Where is my index pickle file, Not found")
+
         return [
             chunks[idx]
             for idx, _ in weighted_score[:k]

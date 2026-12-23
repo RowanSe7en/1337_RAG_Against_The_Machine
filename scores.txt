@@ -1,0 +1,53 @@
+alpha = 0:
+
+search_private_code: 36
+search_private_docs: 57
+search_public_docs: 67
+search_public_code: 39
+
+alpha = 0.2:
+
+search_private_code: 53
+search_private_docs: 80
+search_public_docs: 81
+search_public_code: 51
+
+
+alpha = 0.3:
+
+search_private_code: 53
+search_private_docs: 81
+search_public_docs: 83
+search_public_code: 53
+
+alpha = 0.4:
+
+search_private_code: 53
+search_private_docs: 82
+search_public_docs: 85
+search_public_code: 54
+
+
+alpha = 0.5:
+
+search_private_code: 51
+search_private_docs: 82
+search_public_docs: 85
+search_public_code: 56
+
+
+alpha = 0.7:
+
+search_private_code: 51
+search_private_docs: 82
+search_public_docs: 86
+search_public_code: 56
+
+
+alpha = 1:
+
+search_private_code: 50
+search_private_docs: 83
+search_public_docs: 84
+search_public_code: 53
+
