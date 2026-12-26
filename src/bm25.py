@@ -5,7 +5,7 @@ import numpy as np
 from tqdm import tqdm
 from pathlib import Path
 from .MiniLM_model import MiniLM
-from .utils import STOP_WORDS, processed_path
+from .utils import STOP_WORDS, processed_path, chunks_file_name, embeddings_file_name
 
 def tokenize(text: str) -> list[str]:
     """Tokenize natural language and code identifiers."""
@@ -94,7 +94,7 @@ class BM25:
 
     def semantic_score(self, query: str, k: int, index_folder, embedding_model):
 
-        embeddings_file = index_folder / "embeddings.pkl"
+        embeddings_file = index_folder / embeddings_file_name
 
         try:
             with open(embeddings_file, "rb") as my_file:
@@ -234,7 +234,7 @@ class BM25:
             normalized_semantic_score
         )
 
-        index_file = Path(processed_path) / "chunks.pkl"
+        index_file = Path(processed_path) / chunks_file_name
 
         try:
             with open(index_file, "rb") as my_file:

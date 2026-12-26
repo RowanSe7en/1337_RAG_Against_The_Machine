@@ -1,13 +1,13 @@
 import math
 import uuid
 from pathlib import Path
+from .hasher256 import hash_it
 from .md_chunker import md_chunker
 from .py_chunker import py_chunker
 from .base_models import MinimalSource
 from .semantic_spliter import SemanticSpliter
 from langchain_core.documents import Document
 from .fixed_size_chunker import fixed_size_chunker
-from .hasher256 import hash_it
 
 
 class Chunker(SemanticSpliter):
@@ -50,15 +50,12 @@ class Chunker(SemanticSpliter):
         """Split a file into chunks."""
 
         with open(path, "r", errors="ignore") as myfile:
-            text = myfile.read()
+            content = myfile.read()
 
-        if path.suffix == ".md":
-            chunks = md_chunker(self.max_chunk_size, self.chunk_overlap, text, path)
-
-        elif path.suffix == ".py":
-            chunks = py_chunker(path, self.max_chunk_size)
+        if path.suffix == ".py":
+            chunks = py_chunker(path, self.max_chunk_size, self.chunk_overlap)
 
         else:
-            chunks = fixed_size_chunker(self.max_chunk_size, self.chunk_overlap, text, str(path))
+            chunks = fixed_size_chunker(self.max_chunk_size, self.chunk_overlap, content, str(path), 0)
 
         return self.embedding_and_ids(chunks, str(path), embedding_model)

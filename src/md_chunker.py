@@ -1,19 +1,13 @@
 
 from langchain_core.documents import Document
+from .fixed_size_chunker import fixed_size_chunker
 
 
 def md_chunker(max_chunk_size, chunk_overlap, text, path) -> list[Document]:
 
-    if max_chunk_size <= 0:
-        raise ValueError("max_chunk_size must be positive")
-
-    if not 0 <= chunk_overlap < max_chunk_size:
-        raise ValueError("Invalid chunk_overlap")
-
     chunks = []
     lines = text.splitlines(keepends=True)
 
-    # Store each line with its original character position.
     line_data = []
     position = 0
 
@@ -52,35 +46,28 @@ def md_chunker(max_chunk_size, chunk_overlap, text, path) -> list[Document]:
 
         line, position = line_data[i]
 
-        # Handle a line larger than max_chunk_size.
         if len(line) > max_chunk_size:
 
             save_chunk()
             current = []
             current_size = 0
 
-            # Split the oversized line using fixed-size chunking.
             line_chunks = fixed_size_chunker(
                 max_chunk_size,
                 chunk_overlap,
                 line,
                 str(path),
+                position
             )
-
-            for chunk in line_chunks:
-                chunk.metadata["first_character_index"] += position
-                chunk.metadata["last_character_index"] += position
 
             chunks.extend(line_chunks)
             i += 1
             continue
 
-        # If adding the line exceeds the maximum, save current chunk.
         if current_size + len(line) > max_chunk_size:
 
             save_chunk()
 
-            # Preserve overlap using complete previous lines.
             overlap = []
             overlap_size = 0
 
@@ -98,9 +85,6 @@ def md_chunker(max_chunk_size, chunk_overlap, text, path) -> list[Document]:
             current_size = overlap_size
 
             continue
-
-        # Preserve heading boundaries when possible.
-        if line.lstrip().startswith("#") and current:
 
             save_chunk()
             current = []

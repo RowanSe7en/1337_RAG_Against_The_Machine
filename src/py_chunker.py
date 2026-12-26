@@ -1,21 +1,17 @@
-
 import ast
 from langchain_core.documents import Document
 from .fixed_size_chunker import fixed_size_chunker
 
 
-def py_chunker(path, max_chunk_size):
-
-    chunk_overlap = int(max_chunk_size * 0.3)
+def py_chunker(path, max_chunk_size, chunk_overlap):
 
     with open(path, "r", encoding="utf-8") as my_file:
         source_code = my_file.read()
 
     chunks = []
     lines = source_code.splitlines(keepends=True)
-    tree = ast.parse(source_code)
+    nodes = ast.parse(source_code)
 
-    # Calculate the starting character index of every line.
     line_offsets = []
     position = 0
 
@@ -23,60 +19,83 @@ def py_chunker(path, max_chunk_size):
         line_offsets.append(position)
         position += len(line)
 
-    for node in tree.body:
+    current_first = None
+    current_last = None
 
-        if isinstance(node, (ast.FunctionDef, ast.ClassDef, ast.AsyncFunctionDef)):
+    for node in nodes.body:
 
-            start_line = node.lineno - 1
-            end_line = node.end_lineno
+        start_line = node.lineno - 1
+        end_line = node.end_lineno
 
-            # Include decorators.
-            if node.decorator_list:
-                start_line = min(
-                    start_line,
-                    min(d.lineno - 1 for d in node.decorator_list)
-                )
+        first = line_offsets[start_line]
+        last = line_offsets[end_line] if end_line < len(lines) else len(source_code)
 
-            first = line_offsets[start_line]
-            last = sum(len(line) for line in lines[:end_line])
+        if last - first > max_chunk_size:
 
-            content = source_code[first:last]
-
-            if len(content) <= max_chunk_size:
-
-                chunks.append(
-                    Document(
-                        page_content=content,
-                        metadata={
-                            "file_path": str(path),
-                            "first_character_index": first,
-                            "last_character_index": last - 1,
-                        }
+            if current_first is not None:
+                chunks.extend(
+                    fixed_size_chunker(
+                        max_chunk_size,
+                        chunk_overlap,
+                        source_code[current_first:current_last],
+                        str(path),
+                        start=current_first,
                     )
                 )
 
-            else:
+                current_first = None
+                current_last = None
 
-                fixed_chunks = fixed_size_chunker(
+            chunks.extend(
+                fixed_size_chunker(
                     max_chunk_size,
                     chunk_overlap,
-                    content,
+                    source_code[first:last],
                     str(path),
+                    start=first,
                 )
+            )
 
-                for chunk in fixed_chunks:
-                    chunk.metadata["first_character_index"] += first
-                    chunk.metadata["last_character_index"] += first
+            continue
 
-                chunks.extend(fixed_chunks)
+        if current_first is not None and last - current_first > max_chunk_size:
 
-    # If no functions or classes were found, chunk the entire file.
-    if not chunks:
-        return fixed_size_chunker(
-            max_chunk_size,
-            chunk_overlap,
-            source_code,
-            str(path),
+            chunks.extend(
+                fixed_size_chunker(
+                    max_chunk_size,
+                    chunk_overlap,
+                    source_code[current_first:current_last],
+                    str(path),
+                    start=current_first,
+                )
+            )
+
+            current_first = None
+            current_last = None
+
+        if current_first is None:
+            current_first = first
+
+        current_last = last
+
+    if current_first is not None:
+        chunks.extend(
+            fixed_size_chunker(
+                max_chunk_size,
+                chunk_overlap,
+                source_code[current_first:current_last],
+                str(path),
+                start=current_first,
+            )
         )
+
+    # # If the file has only comments or whitespace.
+    # if not chunks:
+    #     return fixed_size_chunker(
+    #         max_chunk_size,
+    #         chunk_overlap,
+    #         source_code,
+    #         str(path),
+    #     )
 
     return chunks

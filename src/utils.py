@@ -1,63 +1,28 @@
-query = "How to configure the OpenAI server?"
-max_chunk_size = 2000
 k = 5
-
-processed_path = "data/processed"
+max_chunk_size = 2000
 corpus_path = "data/raw"
-
+chunks_file_name = "chunks.pkl"
+processed_path = "data/processed"
+embeddings_file_name = "embeddings.pkl"
+hash_metadata_file = "hash_metadata.pkl"
+query = "How to configure the OpenAI server?"
+search_results_dir_path = "data/output/search_results/UnansweredQuestions"
 dataset_code_path = "data/datasets/UnansweredQuestions/dataset_code_public.json"
 dataset_docs_path = "data/datasets/UnansweredQuestions/dataset_docs_public.json"
-search_results_dir_path = "data/output/search_results/UnansweredQuestions"
-
-student_search_results_path = "data/output/search_results/UnansweredQuestions/dataset_docs_public.json"
-search_results_and_answer_path = "data/output/search_results_and_answer/UnansweredQuestions"
-
 answered_dataset_code_path = "data/datasets/AnsweredQuestions/dataset_docs_public.json"
+search_results_and_answer_path = "data/output/search_results_and_answer/UnansweredQuestions"
+student_search_results_path = "data/output/search_results/UnansweredQuestions/dataset_docs_public.json"
+
 
 UNSUPPORTED_EXTENSIONS = {
-    ".pdf",
-    ".zip",
-    ".png",
-    ".jpg",
-    ".ico",
+    ".pdf", ".zip", ".png", ".jpg", ".ico",
 }
 
 STOP_WORDS = {
-    "what",
-    "what's",
-    "how",
-    "when",
-    "which",
-    "can",
-    "a",
-    "an",
-    "the",
-    "are",
-    "is",
-    "does",
-    "do",
-    "did",
-    "was",
-    "were",
-    "be",
-    "been",
-    "it",
-    "this",
-    "that",
-    "they",
-    "their",
-    "in",
-    "on",
-    "at",
-    "to",
-    "for",
-    "from",
-    "of",
-    "with",
-    "by",
-    "as",
-    "and",
-    "or",
-    "but",
-    "if",
+    "what", "what's", "how", "when", "which", "can",
+    "a", "an", "the", "are", "is", "does", "do", "did",
+    "was", "were", "be", "been", "it", "this", "that",
+    "they", "their", "in", "on", "at", "to", "for",
+    "from", "of", "with", "by", "as", "and", "or",
+    "but", "if",
 }

@@ -1,25 +1,26 @@
 import json
 import pickle
 from tqdm import tqdm
+from .bm25 import BM25
 from pathlib import Path
 from .chunker import Chunker
-from .MiniLM_model import MiniLM
-from .bm25 import BM25
-from .utils import UNSUPPORTED_EXTENSIONS, corpus_path, processed_path
 from .hasher256 import hash_it
+from .MiniLM_model import MiniLM
+from .utils import max_chunk_size as corrected_max_chunk_size
+from .utils import UNSUPPORTED_EXTENSIONS, corpus_path, processed_path, chunks_file_name, embeddings_file_name, hash_metadata_file
 
 def indexer(max_chunk_size):
 
     if max_chunk_size < 10:
         print("falling back to the default max_chunk_size = 2000")
-        max_chunk_size = 2000
+        max_chunk_size = corrected_max_chunk_size
 
     chunker = Chunker(max_chunk_size)
 
     dire = Path(processed_path)
-    index_file = dire / "chunks.pkl"
-    index_embeddings_file = dire / "embeddings.pkl"
-    cache_hash_metadata_file = dire / "hash_metadata.json"
+    index_file = dire / chunks_file_name
+    index_embeddings_file = dire / embeddings_file_name
+    cache_hash_metadata_file = dire / hash_metadata_file
 
     dire.mkdir(parents=True, exist_ok=True)
 

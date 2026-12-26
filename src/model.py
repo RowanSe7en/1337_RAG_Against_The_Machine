@@ -34,22 +34,21 @@ with citations.
 """
 
     messages = [
-        {"role": "user", "content": prompt}
-    ]
+            {"role": "user", "content": prompt}
+        ]
 
-    text = tokenizer.apply_chat_template(
+    inputs = tokenizer.apply_chat_template(
         messages,
-        tokenize=False,
+        tokenize=True,
+        return_tensors="pt",
         add_generation_prompt=True,
         enable_thinking=False,
     )
 
-    inputs = tokenizer(text, return_tensors="pt").to(model.device)
-
     outputs = model.generate(
-        **inputs,
+        input_ids=inputs["input_ids"],
+        attention_mask=inputs["attention_mask"],
         max_new_tokens=300,
-        do_sample=False,
         repetition_penalty=1.2,
         eos_token_id=tokenizer.eos_token_id,
         pad_token_id=tokenizer.eos_token_id,

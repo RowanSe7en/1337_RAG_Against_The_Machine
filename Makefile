@@ -3,25 +3,23 @@ GOINFRE_DIR = /home/$(USER)/goinfre/brouane_against_the_machine
 UV_CACHE    = $(GOINFRE_DIR)/uv-cache
 HF_CACHE    = $(GOINFRE_DIR)/huggingface
 
-EXPORT_UV_CACHE = export UV_CACHE_DIR="$(GOINFRE_DIR)/uv-cache"
 EXPORT_HF_HOME  = export HF_HOME="$(GOINFRE_DIR)/huggingface"
+EXPORT_UV_CACHE = export UV_CACHE_DIR="$(GOINFRE_DIR)/uv-cache"
 EXPORT_VENV     = export UV_PROJECT_ENVIRONMENT="$(GOINFRE_DIR)/.venv"
 
-QUERY ?= How to configure the OpenAI server?
 K ?= 5
+QUERY ?= How to configure the OpenAI server?
 
 MAX_CHUNK_SIZE ?= 2000
 INDEX_FOLDER ?= data/processed/
+SAVE_DIRECTORY ?= data/output/search_results/UnansweredQuestions
 DATASET_PATH ?= data/datasets/UnansweredQuestions/dataset_docs_public.json
 ANSWERED_DATASET_PATH ?= data/datasets/AnsweredQuestions/dataset_docs_public.json
-SAVE_DIRECTORY ?= data/output/search_results/UnansweredQuestions
 STUDENT_SEARCH_RESULT_PATH ?= data/output/search_results/UnansweredQuestions/dataset_docs_public.json
 STUDENT_SEARCH_RESULT_AND_ANSWER_PATH ?= data/output/search_results/UnansweredQuestions/StudentSearchResultsAndAnswer.json
 
 MAX_CONTEXT_LENGTH ?= 2000
 MOULINETTE ?= ./moulinette-ubuntu
-
-.PHONY: install run debug clean lint lint-strict
 
 install:
 	uv sync
@@ -53,6 +51,8 @@ clear_cache:
 clear_index:
 	@echo "Removing index..."
 	@rm -fv data/processed/*.pkl
+
+clear_all: clear_cache clear_index
 
 debug:
 	uv run python -m pdb -m src
@@ -139,3 +139,9 @@ search_public_code:
 		"data/output/search_results/UnansweredQuestions/dataset_code_public.json" \
 		"data/datasets/AnsweredQuestions/dataset_code_public.json" \
 		--k $(K) --max_context_length $(MAX_CONTEXT_LENGTH)
+
+.PHONY: install run index search answer search_dataset answer_dataset \
+        evaluate clear_cache clear_index clear_all debug lint \
+        lint-strict setup_goinfre clean fclean fclean_goinfre \
+        re re_goinfre search_private_code search_private_docs \
+        search_public_docs search_public_code

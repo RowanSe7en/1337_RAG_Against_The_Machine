@@ -33,9 +33,7 @@ def evaluate(student_search_results_path=student_search_results_path, dataset_pa
 
 if __name__ == "__main__":
 
-    fire.Fire()
-    # try:
-    #     fire.Fire()
-
-    # except Exception as error:
-    #     print(error)
+    try:
+        fire.Fire()
+    except Exception as error:
+        print(error)

@@ -1,34 +1,26 @@
-
 from langchain_core.documents import Document
 
-
-def fixed_size_chunker(max_chunk_size, chunk_overlap, text: str, path: str) -> list[Document]:
-
-    if max_chunk_size <= 0:
-        raise ValueError("max_chunk_size must be positive")
-
-    if not 0 <= chunk_overlap < max_chunk_size:
-        raise ValueError("Invalid chunk_overlap")
+def fixed_size_chunker(max_chunk_size, chunk_overlap, text: str, path: str, start=0):
 
     chunks = []
-    start = 0
+    position = 0
 
-    while start < len(text):
+    while position < len(text):
 
-        end = start + max_chunk_size
-        content = text[start:end]
+        end = position + max_chunk_size
+        content = text[position:end]
 
         chunks.append(
             Document(
                 page_content=content,
                 metadata={
                     "file_path": path,
-                    "first_character_index": start,
-                    "last_character_index": start + len(content) - 1,
+                    "first_character_index": start + position,
+                    "last_character_index": start + position + len(content) - 1,
                 }
             )
         )
 
-        start += max_chunk_size - chunk_overlap
+        position += max_chunk_size - chunk_overlap
 
     return chunks
