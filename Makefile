@@ -9,13 +9,14 @@ EXPORT_VENV     = export UV_PROJECT_ENVIRONMENT="$(GOINFRE_DIR)/.venv"
 
 K ?= 5
 QUERY ?= How to configure the OpenAI server?
+USE_SEMANTIC ?= false
 
 MAX_CHUNK_SIZE ?= 2000
 INDEX_FOLDER ?= data/processed/
 SAVE_DIRECTORY ?= data/output/search_results/UnansweredQuestions
 DATASET_PATH ?= data/datasets/UnansweredQuestions/dataset_docs_public.json
 ANSWERED_DATASET_PATH ?= data/datasets/AnsweredQuestions/dataset_docs_public.json
-STUDENT_SEARCH_RESULT_PATH ?= data/output/search_results/UnansweredQuestions/dataset_docs_public.json
+STUDENT_SEARCH_RESULT_PATH ?= data/output/search_results/UnansweredQuestions/dataset_code_public.json
 STUDENT_SEARCH_RESULT_AND_ANSWER_PATH ?= data/output/search_results/UnansweredQuestions/StudentSearchResultsAndAnswer.json
 
 MAX_CONTEXT_LENGTH ?= 2000
@@ -27,16 +28,16 @@ install:
 run: index 
 
 index:
-	uv run python -m src index --max_chunk_size $(MAX_CHUNK_SIZE)
+	uv run python -m src index --max_chunk_size $(MAX_CHUNK_SIZE) --use_semantic $(USE_SEMANTIC)
 
 search:
-	uv run python -m src search "$(QUERY)" --k $(K)
+	uv run python -m src search "$(QUERY)" --k $(K) --use_semantic $(USE_SEMANTIC)
 
 answer:
-	uv run python -m src answer "$(QUERY)" --k $(K)
+	uv run python -m src answer "$(QUERY)" --k $(K) --use_semantic $(USE_SEMANTIC)
 
 search_dataset:
-	uv run python -m src search_dataset --dataset_path "$(DATASET_PATH)" --k $(K) --save_directory "$(SAVE_DIRECTORY)"
+	uv run python -m src search_dataset --dataset_path "$(DATASET_PATH)" --k $(K) --save_directory "$(SAVE_DIRECTORY)" --use_semantic $(USE_SEMANTIC)
 
 answer_dataset:
 	uv run python -m src answer_dataset --student_search_results_path "$(STUDENT_SEARCH_RESULT_PATH)" --k $(K) --save_directory "$(SAVE_DIRECTORY)"
@@ -113,28 +114,28 @@ re_goinfre: fclean_goinfre install
 re: fclean install
 
 search_private_code:
-	$(MAKE) search_dataset DATASET_PATH="data/private/UnansweredQuestions/dataset_code_private.json" K=$(K)
+	$(MAKE) search_dataset DATASET_PATH="data/private/UnansweredQuestions/dataset_code_private.json" K=$(K) USE_SEMANTIC=$(USE_SEMANTIC)
 	$(MOULINETTE) evaluate_student_search_results \
 		"data/output/search_results/UnansweredQuestions/dataset_code_private.json" \
 		"data/private/AnsweredQuestions/dataset_code_private.json" \
 		--k $(K) --max_context_length $(MAX_CONTEXT_LENGTH)
 
 search_private_docs:
-	$(MAKE) search_dataset DATASET_PATH="data/private/UnansweredQuestions/dataset_docs_private.json" K=$(K)
+	$(MAKE) search_dataset DATASET_PATH="data/private/UnansweredQuestions/dataset_docs_private.json" K=$(K) USE_SEMANTIC=$(USE_SEMANTIC)
 	$(MOULINETTE) evaluate_student_search_results \
 		"data/output/search_results/UnansweredQuestions/dataset_docs_private.json" \
 		"data/private/AnsweredQuestions/dataset_docs_private.json" \
 		--k $(K) --max_context_length $(MAX_CONTEXT_LENGTH)
 
 search_public_docs:
-	$(MAKE) search_dataset DATASET_PATH="data/datasets/UnansweredQuestions/dataset_docs_public.json" K=$(K)
+	$(MAKE) search_dataset DATASET_PATH="data/datasets/UnansweredQuestions/dataset_docs_public.json" K=$(K) USE_SEMANTIC=$(USE_SEMANTIC)
 	$(MOULINETTE) evaluate_student_search_results \
 		"data/output/search_results/UnansweredQuestions/dataset_docs_public.json" \
 		"data/datasets/AnsweredQuestions/dataset_docs_public.json" \
 		--k $(K) --max_context_length $(MAX_CONTEXT_LENGTH)
 
 search_public_code:
-	$(MAKE) search_dataset DATASET_PATH="data/datasets/UnansweredQuestions/dataset_code_public.json" K=$(K)
+	$(MAKE) search_dataset DATASET_PATH="data/datasets/UnansweredQuestions/dataset_code_public.json" K=$(K) USE_SEMANTIC=$(USE_SEMANTIC)
 	$(MOULINETTE) evaluate_student_search_results \
 		"data/output/search_results/UnansweredQuestions/dataset_code_public.json" \
 		"data/datasets/AnsweredQuestions/dataset_code_public.json" \

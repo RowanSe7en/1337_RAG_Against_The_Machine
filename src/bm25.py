@@ -23,9 +23,10 @@ def tokenize(text: str) -> list[str]:
 
 class BM25:
 
-    def __init__(self):
+    def __init__(self, use_semantic):
 
-        self.embedding_model = MiniLM().embedding_model
+        if use_semantic == "true":
+            self.embedding_model = MiniLM().embedding_model
 
     def bm25_index(self, chunks, processed_path, old_chunks_len):
 
@@ -89,7 +90,7 @@ class BM25:
         elif difference < 0:
             return f"Ingestion complete! Removed {abs(difference)} chunks from {processed_path}"
 
-        return f"Ingestion complete! No change in chunk count under {processed_path}"
+        return f"Ingestion complete! Indexed, but no change in chunk count under {processed_path}"
 
 
     def semantic_score(self, query: str, k: int, processed_path, embedding_model):
@@ -100,7 +101,7 @@ class BM25:
             with open(index_embeddings_path, "rb") as my_file:
                 retrieved_embedded_chunks = pickle.load(my_file)
         except FileNotFoundError:
-            raise FileNotFoundError("Where is my embeddings pickle file, Not found")
+            raise FileNotFoundError("Embeddings pickle file Not found, run first $> make index USE_SEMANTIC='true'")
 
         query_embedding = embedding_model.encode(
             query,
@@ -221,18 +222,24 @@ class BM25:
             reverse=True
         )
 
-    def retrieve(self, query: str, k: int, embedding_model):
+    def retrieve(self, query: str, k: int, embedding_model, use_semantic: bool = True):
 
         bm25_score = self.bm25_score(query, k, Path(processed_dire))
-        semantic_score = self.semantic_score(query, k, Path(processed_dire), embedding_model)
 
-        normalized_bm25_score = self.score_normalization(bm25_score)
-        normalized_semantic_score = self.score_normalization(semantic_score)
+        if use_semantic == "true":
+            semantic_score = self.semantic_score(
+                query, k, Path(processed_dire), embedding_model
+            )
 
-        weighted_score = self.weighted_combination(
-            normalized_bm25_score,
-            normalized_semantic_score
-        )
+            normalized_bm25_score = self.score_normalization(bm25_score)
+            normalized_semantic_score = self.score_normalization(semantic_score)
+
+            weighted_score = self.weighted_combination(
+                normalized_bm25_score,
+                normalized_semantic_score
+            )
+        else:
+            weighted_score = bm25_score
 
         index_path = Path(processed_dire) / chunks_file
 

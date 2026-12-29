@@ -14,6 +14,8 @@ def evaluater(student_search_results_path, dataset_path):
             dataset = json.load(my_file)
     except FileNotFoundError:
         raise FileNotFoundError("Where is the answered_dataset_code file, Not found")
+    except json.decoder.JSONDecodeError:
+        raise FileNotFoundError("Invalid answered_dataset_code json file")
 
     answerd = 0
     total = 0

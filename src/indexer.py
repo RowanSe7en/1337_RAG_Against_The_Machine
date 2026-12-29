@@ -9,7 +9,7 @@ from .MiniLM_model import MiniLM
 from .utils import max_chunk_size as corrected_max_chunk_size
 from .utils import UNSUPPORTED_EXTENSIONS, corpus_file, processed_dire, chunks_file, embeddings_file, hash_metadata_file
 
-def indexer(max_chunk_size):
+def indexer(max_chunk_size, use_semantic):
 
     if max_chunk_size < 1000:
         print("falling back to the default max_chunk_size = 2000")
@@ -28,7 +28,7 @@ def indexer(max_chunk_size):
         with open(cache_hash_metadata_path, "r") as my_file:
             cached_hash_metadata = json.load(my_file)
     except (FileNotFoundError, json.decoder.JSONDecodeError):
-        cached_hash_metadata = {}
+        cached_hash_metadata = {"paths_data": {}, "use_semantic": use_semantic}
 
     try:
         with open(index_path, "rb") as my_file:
@@ -42,13 +42,15 @@ def indexer(max_chunk_size):
     except FileNotFoundError:
         all_embeddings = []
 
-    hash_metadata = cached_hash_metadata.copy()
     old_chunks_len = len(all_chunks)
 
     paths = list(Path(corpus_file).rglob("*"))
 
     is_changed = False
     embedding_model = None
+    bm25 = None
+
+    paths_data = cached_hash_metadata["paths_data"]
 
     for path in tqdm(paths, desc="Chunking files", unit="file"):
 
@@ -62,39 +64,45 @@ def indexer(max_chunk_size):
         current_hash = hash_it(path_str)
 
         if (
-            path_str in cached_hash_metadata
-            and cached_hash_metadata[path_str]["hash"] == current_hash
+            path_str in paths_data
+            and paths_data[path_str]["hash"] == current_hash
+            and cached_hash_metadata["use_semantic"] == use_semantic
         ):
             continue
 
         is_changed = True
+        cached_hash_metadata["use_semantic"] = use_semantic
 
-        if path_str in cached_hash_metadata:
+        if path_str in paths_data:
 
-            old_hash = cached_hash_metadata[path_str]["hash"]
+            old_hash = paths_data[path_str]["hash"]
 
             all_chunks = [
                 chunk for chunk in all_chunks
                 if chunk.metadata["hash"] != old_hash
             ]
 
-            chunk_ids = {chunk.id for chunk in all_chunks}
+            if all_embeddings:
 
-            all_embeddings = [
-                emb for emb in all_embeddings
-                if emb["id"] in chunk_ids
-            ]
+                chunk_ids = {chunk.id for chunk in all_chunks}
 
-        if embedding_model is None:
-            bm25 = BM25()
+                all_embeddings = [
+                    emb for emb in all_embeddings
+                    if emb["id"] in chunk_ids
+                ]
+
+        if bm25 is None :
+            bm25 = BM25(use_semantic)
+        if embedding_model is None and use_semantic == "true":
             embedding_model = bm25.embedding_model
 
         chunks, embeddings = chunker.split_file(path, embedding_model)
 
         all_chunks.extend(chunks)
-        all_embeddings.extend(embeddings)
+        if embeddings:
+            all_embeddings.extend(embeddings)
 
-        hash_metadata[path_str] = {
+        paths_data[path_str] = {
             "ids": [chunk.id for chunk in chunks],
             "hash": current_hash
         }
@@ -109,37 +117,41 @@ def indexer(max_chunk_size):
 
     should_be_removed = []
 
-    for key in hash_metadata.keys():
+    for key in paths_data.keys():
         if key not in existing_paths:
             should_be_removed.append(key)
 
     if should_be_removed:
 
         for path in should_be_removed:
-            del hash_metadata[path]
+            del paths_data[path]
 
         all_chunks = [
             chunk for chunk in all_chunks
             if chunk.metadata["file_path"] not in should_be_removed
         ]
 
-        chunk_ids = {chunk.id for chunk in all_chunks}
+        if all_embeddings:
 
-        all_embeddings = [
-            emb for emb in all_embeddings
-            if emb["id"] in chunk_ids
-        ]
+            chunk_ids = {chunk.id for chunk in all_chunks}
+
+            all_embeddings = [
+                emb for emb in all_embeddings
+                if emb["id"] in chunk_ids
+            ]
 
     if is_changed or should_be_removed:
 
         with open(cache_hash_metadata_path, "w") as my_file:
-            json.dump(hash_metadata, my_file, indent=4)
+            json.dump(cached_hash_metadata, my_file, indent=4)
 
         with open(index_path, "wb") as my_file:
             pickle.dump(all_chunks, my_file)
 
-        with open(index_embeddings_path, "wb") as my_file:
-            pickle.dump(all_embeddings, my_file)
+        if all_embeddings:
+
+            with open(index_embeddings_path, "wb") as my_file:
+                pickle.dump(all_embeddings, my_file)
 
         message = bm25.bm25_index(all_chunks, processed_path, old_chunks_len)
 

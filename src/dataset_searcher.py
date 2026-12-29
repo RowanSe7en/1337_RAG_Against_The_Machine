@@ -8,7 +8,7 @@ from .utils import processed_dire, search_cache_file
 from .base_models import RagDataset, MinimalSearchResults, StudentSearchResults
 
 
-def dataset_searcher(dataset_path, k, save_directory):
+def dataset_searcher(dataset_path, k, save_directory, use_semantic):
 
     if k <= 0:
         print("falling back to the default top-k = 5")
@@ -21,6 +21,8 @@ def dataset_searcher(dataset_path, k, save_directory):
         raise FileNotFoundError(
             "Where is the UnansweredQuestions file, Not found"
         )
+    except json.decoder.JSONDecodeError:
+        raise ValueError("invalid json format")
 
     res_dict = {"search_results": [], "k": k}
 
@@ -39,6 +41,7 @@ def dataset_searcher(dataset_path, k, save_directory):
 
     is_changed = False
     embedding_model = None
+    bm25 = None
 
     for question in tqdm(
         rag_questions,
@@ -52,16 +55,19 @@ def dataset_searcher(dataset_path, k, save_directory):
         if (
             question.lower() not in cached_data
             or len(cached_data[question.lower()]["retrieved_sources"]) != k
+            or cached_data[question.lower()]["use_semantic"] != use_semantic
         ):
 
-            if embedding_model is None:
-                bm25 = BM25()
+            if bm25 is None:
+                bm25 = BM25(use_semantic)
+            if embedding_model is None and use_semantic == "true":
                 embedding_model = bm25.embedding_model
 
             best_matches = bm25.retrieve(
                 question,
                 k,
-                embedding_model
+                embedding_model,
+                use_semantic
             )
 
             retrieved_sources = []
@@ -79,7 +85,8 @@ def dataset_searcher(dataset_path, k, save_directory):
 
             cached_data[question.lower()] = {
                 "retrieved_sources": retrieved_sources,
-                "answer": None
+                "answer": None,
+                "use_semantic": use_semantic
             }
 
             is_changed = True

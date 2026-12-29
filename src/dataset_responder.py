@@ -64,7 +64,7 @@ def dataset_responder(student_search_results_path, k, save_directory):
             answer = ask_model(model, tokenizer, query, retrieved_chunks)
 
             cache_data[query.lower()] = {
-                                "retrieved_sources":  retrieved_sources, "answer": answer
+                                "retrieved_sources":  retrieved_sources, "answer": answer,
                             }
 
         else:

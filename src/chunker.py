@@ -17,6 +17,18 @@ class Chunker(SemanticSpliter):
         self.max_chunk_size = max_chunk_size
         self.chunk_overlap = math.floor(max_chunk_size * 0.3)
 
+    def create_embeddings(self, id, embedding_model, page_content):
+        embedded_chunk = {}
+        embedded_chunk['id'] = str(id)
+
+        embedded_chunk['embeddings'] = embedding_model.encode(
+                                            page_content,
+                                            normalize_embeddings=True,
+                                            convert_to_numpy=True,
+                                            show_progress_bar=False,
+                                        )
+        return embedded_chunk
+
     def embedding_and_ids(self, chunks, path, embedding_model):
 
         embeddings = []
@@ -33,16 +45,8 @@ class Chunker(SemanticSpliter):
                 last_character_index=chunk.metadata["last_character_index"],
             )
 
-            embedded_chunk = {}
-            embedded_chunk['id'] = str(id)
-
-            embedded_chunk['embeddings'] = embedding_model.encode(
-                                                chunk.page_content,
-                                                normalize_embeddings=True,
-                                                convert_to_numpy=True,
-                                                show_progress_bar=False,
-                                            )
-            embeddings.append(embedded_chunk)
+            if embedding_model:
+                embeddings.append(self.create_embeddings(id, embedding_model, chunk.page_content))
 
         return (chunks, embeddings)
 
