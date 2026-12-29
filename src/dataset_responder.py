@@ -1,19 +1,19 @@
 import json
 from tqdm import tqdm
 from pathlib import Path
-from .utils import processed_path
+from .utils import processed_dire, search_cache_file
 from .model import ask_model, download_model
 from transformers import AutoTokenizer, AutoModelForCausalLM
 from .base_models import StudentSearchResultsAndAnswer, MinimalAnswer
 
 def dataset_responder(student_search_results_path, k, save_directory):
 
-    dire = Path(processed_path)
-    cache_data_file = dire / "cache_data.json"
+    processed_path = Path(processed_dire)
+    search_cache_path = processed_path / search_cache_file
     is_changed = False
 
     try:
-        with open(cache_data_file, 'r') as my_file:
+        with open(search_cache_path, 'r') as my_file:
             cache_data = json.load(my_file)
     except (FileNotFoundError, json.decoder.JSONDecodeError):
         cache_data = {}
@@ -88,7 +88,7 @@ def dataset_responder(student_search_results_path, k, save_directory):
     StudentSearchResultsAndAnswer(**d)
 
     if is_changed:
-        with open(cache_data_file, 'w') as my_file:
+        with open(search_cache_path, 'w') as my_file:
             json.dump(cache_data, my_file, indent=4)
 
     save_directory.mkdir(parents=True, exist_ok=True)

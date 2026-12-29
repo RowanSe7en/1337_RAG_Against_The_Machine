@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 from .bm25 import BM25
-from .utils import processed_path
+from .utils import processed_dire, search_cache_file
 
 def searcher(query, k):
 
@@ -11,20 +11,18 @@ def searcher(query, k):
         print("falling back to the default top-k = 5")
         k = 5
 
-    dire = Path(processed_path)
-    cache_data_file = dire / "cache_data.json"
+    processed_path = Path(processed_dire)
+    search_cache_path = processed_path / search_cache_file
 
     try:
-        with open(cache_data_file, 'r') as my_file:
+        with open(search_cache_path, 'r') as my_file:
             cached_data = json.load(my_file)
     except FileNotFoundError:
         cached_data = {}
     except json.decoder.JSONDecodeError:
         cached_data = {}
 
-    cache_data = cached_data
-
-    if query.lower() not in cache_data or k != len(cache_data[query.lower()]["retrieved_sources"]):
+    if query.lower() not in cached_data or k != len(cached_data[query.lower()]["retrieved_sources"]):
 
         print("Generating the search result...")
 
@@ -41,16 +39,16 @@ def searcher(query, k):
             file_dict['last_character_index'] = bm.metadata['last_character_index']
             retrieved_sources.append(file_dict)
 
-        cache_data[query.lower()] = {"retrieved_sources": retrieved_sources, "answer": None}
+        cached_data[query.lower()] = {"retrieved_sources": retrieved_sources, "answer": None}
 
-        with open(cache_data_file, 'w') as my_file:
-            json.dump(cache_data, my_file, indent=4)
+        with open(search_cache_path, 'w') as my_file:
+            json.dump(cached_data, my_file, indent=4)
 
         return retrieved_sources
 
     else:
         print("Fetching the search result from the cache...")
-        retrieved_sources = cache_data[query.lower()]["retrieved_sources"]
+        retrieved_sources = cached_data[query.lower()]["retrieved_sources"]
 
         return retrieved_sources
 

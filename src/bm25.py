@@ -5,7 +5,7 @@ import numpy as np
 from tqdm import tqdm
 from pathlib import Path
 from .MiniLM_model import MiniLM
-from .utils import STOP_WORDS, processed_path, chunks_file_name, embeddings_file_name
+from .utils import STOP_WORDS, processed_dire, chunks_file, embeddings_file, bm25_data_file
 
 def tokenize(text: str) -> list[str]:
     """Tokenize natural language and code identifiers."""
@@ -27,17 +27,17 @@ class BM25:
 
         self.embedding_model = MiniLM().embedding_model
 
-    def bm25_index(self, chunks, index_folder, old_chunks_len):
+    def bm25_index(self, chunks, processed_path, old_chunks_len):
 
         tokenized_chunks = []
 
         for chunk in tqdm(chunks, desc="Tokenizing chunks", unit="chunk"):
             tokenized_chunks.append(tokenize(chunk.page_content))
 
-        tokenized_data = index_folder / "tokenized_data.pkl"
+        # tokenized_data = processed_path / "tokenized_data.pkl"
 
-        with open(tokenized_data, "wb") as my_file:
-            pickle.dump(tokenized_chunks, my_file)
+        # with open(tokenized_data, "wb") as my_file:
+        #     pickle.dump(tokenized_chunks, my_file)
 
         df_dict = {}
         inverted_index = {}
@@ -76,28 +76,28 @@ class BM25:
             "doc_lengths": doc_lengths
         }
 
-        bm25_index = index_folder / "bm25_data.pkl"
+        bm25_data_path = processed_path / bm25_data_file
 
-        with open(bm25_index, "wb") as my_file:
+        with open(bm25_data_path, "wb") as my_file:
             pickle.dump(bm25_data, my_file)
 
         difference = len(chunks) - old_chunks_len
 
         if difference > 0:
-            return f"Ingestion complete! Indexed {difference} chunks under {index_folder}"
+            return f"Ingestion complete! Indexed {difference} chunks under {processed_path}"
 
         elif difference < 0:
-            return f"Ingestion complete! Removed {abs(difference)} chunks from {index_folder}"
+            return f"Ingestion complete! Removed {abs(difference)} chunks from {processed_path}"
 
-        return f"Ingestion complete! No change in chunk count under {index_folder}"
+        return f"Ingestion complete! No change in chunk count under {processed_path}"
 
 
-    def semantic_score(self, query: str, k: int, index_folder, embedding_model):
+    def semantic_score(self, query: str, k: int, processed_path, embedding_model):
 
-        embeddings_file = index_folder / embeddings_file_name
+        index_embeddings_path = processed_path / embeddings_file
 
         try:
-            with open(embeddings_file, "rb") as my_file:
+            with open(index_embeddings_path, "rb") as my_file:
                 retrieved_embedded_chunks = pickle.load(my_file)
         except FileNotFoundError:
             raise FileNotFoundError("Where is my embeddings pickle file, Not found")
@@ -122,12 +122,12 @@ class BM25:
             for idx in top_indices
         ]
 
-    def bm25_score(self, query: str, k: int, index_folder):
+    def bm25_score(self, query: str, k: int, processed_path):
 
-        bm25_index = index_folder / "bm25_data.pkl"
+        bm25_data_path = processed_path / bm25_data_file
 
         try:
-            with open(bm25_index, "rb") as my_file:
+            with open(bm25_data_path, "rb") as my_file:
                 bm25_data = pickle.load(my_file)
         except FileNotFoundError:
             raise FileNotFoundError("Where is my BM25 index pickle file, Not found")
@@ -223,8 +223,8 @@ class BM25:
 
     def retrieve(self, query: str, k: int, embedding_model):
 
-        bm25_score = self.bm25_score(query, k, Path(processed_path))
-        semantic_score = self.semantic_score(query, k, Path(processed_path), embedding_model)
+        bm25_score = self.bm25_score(query, k, Path(processed_dire))
+        semantic_score = self.semantic_score(query, k, Path(processed_dire), embedding_model)
 
         normalized_bm25_score = self.score_normalization(bm25_score)
         normalized_semantic_score = self.score_normalization(semantic_score)
@@ -234,10 +234,10 @@ class BM25:
             normalized_semantic_score
         )
 
-        index_file = Path(processed_path) / chunks_file_name
+        index_path = Path(processed_dire) / chunks_file
 
         try:
-            with open(index_file, "rb") as my_file:
+            with open(index_path, "rb") as my_file:
                 chunks = pickle.load(my_file)
         except FileNotFoundError:
             raise FileNotFoundError("Where is my index pickle file, Not found")

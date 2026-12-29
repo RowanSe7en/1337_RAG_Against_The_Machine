@@ -1,10 +1,12 @@
 k = 5
 max_chunk_size = 2000
-corpus_path = "data/raw"
-chunks_file_name = "chunks.pkl"
-processed_path = "data/processed"
-embeddings_file_name = "embeddings.pkl"
-hash_metadata_file = "hash_metadata.pkl"
+corpus_file = "data/raw"
+chunks_file = "chunks.pkl"
+bm25_data_file = "bm25_data.pkl"
+processed_dire = "data/processed"
+embeddings_file = "embeddings.pkl"
+search_cache_file = "search_cache.json"
+hash_metadata_file = "hash_metadata.json"
 query = "How to configure the OpenAI server?"
 search_results_dir_path = "data/output/search_results/UnansweredQuestions"
 dataset_code_path = "data/datasets/UnansweredQuestions/dataset_code_public.json"

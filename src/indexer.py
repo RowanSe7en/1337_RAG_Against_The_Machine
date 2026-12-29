@@ -7,37 +7,37 @@ from .chunker import Chunker
 from .hasher256 import hash_it
 from .MiniLM_model import MiniLM
 from .utils import max_chunk_size as corrected_max_chunk_size
-from .utils import UNSUPPORTED_EXTENSIONS, corpus_path, processed_path, chunks_file_name, embeddings_file_name, hash_metadata_file
+from .utils import UNSUPPORTED_EXTENSIONS, corpus_file, processed_dire, chunks_file, embeddings_file, hash_metadata_file
 
 def indexer(max_chunk_size):
 
-    if max_chunk_size < 10:
+    if max_chunk_size < 1000:
         print("falling back to the default max_chunk_size = 2000")
         max_chunk_size = corrected_max_chunk_size
 
     chunker = Chunker(max_chunk_size)
 
-    dire = Path(processed_path)
-    index_file = dire / chunks_file_name
-    index_embeddings_file = dire / embeddings_file_name
-    cache_hash_metadata_file = dire / hash_metadata_file
+    processed_path = Path(processed_dire)
+    index_path = processed_path / chunks_file
+    index_embeddings_path = processed_path / embeddings_file
+    cache_hash_metadata_path = processed_path / hash_metadata_file
 
-    dire.mkdir(parents=True, exist_ok=True)
+    processed_path.mkdir(parents=True, exist_ok=True)
 
     try:
-        with open(cache_hash_metadata_file, "r") as my_file:
+        with open(cache_hash_metadata_path, "r") as my_file:
             cached_hash_metadata = json.load(my_file)
     except (FileNotFoundError, json.decoder.JSONDecodeError):
         cached_hash_metadata = {}
 
     try:
-        with open(index_file, "rb") as my_file:
+        with open(index_path, "rb") as my_file:
             all_chunks = pickle.load(my_file)
     except FileNotFoundError:
         all_chunks = []
 
     try:
-        with open(index_embeddings_file, "rb") as my_file:
+        with open(index_embeddings_path, "rb") as my_file:
             all_embeddings = pickle.load(my_file)
     except FileNotFoundError:
         all_embeddings = []
@@ -45,7 +45,7 @@ def indexer(max_chunk_size):
     hash_metadata = cached_hash_metadata.copy()
     old_chunks_len = len(all_chunks)
 
-    paths = list(Path(corpus_path).rglob("*"))
+    paths = list(Path(corpus_file).rglob("*"))
 
     is_changed = False
     embedding_model = None
@@ -132,16 +132,16 @@ def indexer(max_chunk_size):
 
     if is_changed or should_be_removed:
 
-        with open(cache_hash_metadata_file, "w") as my_file:
+        with open(cache_hash_metadata_path, "w") as my_file:
             json.dump(hash_metadata, my_file, indent=4)
 
-        with open(index_file, "wb") as my_file:
+        with open(index_path, "wb") as my_file:
             pickle.dump(all_chunks, my_file)
 
-        with open(index_embeddings_file, "wb") as my_file:
+        with open(index_embeddings_path, "wb") as my_file:
             pickle.dump(all_embeddings, my_file)
 
-        message = bm25.bm25_index(all_chunks, dire, old_chunks_len)
+        message = bm25.bm25_index(all_chunks, processed_path, old_chunks_len)
 
     else:
         message = "Ingestion complete! Indexed Nothing, because nothing changed"
