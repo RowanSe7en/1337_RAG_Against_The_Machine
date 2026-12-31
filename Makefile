@@ -9,7 +9,8 @@ EXPORT_VENV     = export UV_PROJECT_ENVIRONMENT="$(GOINFRE_DIR)/.venv"
 
 K ?= 5
 QUERY ?= How to configure the OpenAI server?
-USE_SEMANTIC ?= false
+USE_EMBEDDINGS ?= false
+HYBRID_RETRIEVAL ?= false
 
 MAX_CHUNK_SIZE ?= 2000
 INDEX_FOLDER ?= data/processed/
@@ -28,16 +29,16 @@ install:
 run: index 
 
 index:
-	uv run python -m src index --max_chunk_size $(MAX_CHUNK_SIZE) --use_semantic $(USE_SEMANTIC)
+	uv run python -m src index --max_chunk_size $(MAX_CHUNK_SIZE) --use_embeddings $(USE_EMBEDDINGS)
 
 search:
-	uv run python -m src search "$(QUERY)" --k $(K) --use_semantic $(USE_SEMANTIC)
+	uv run python -m src search "$(QUERY)" --k $(K) --hybrid_retrieval $(HYBRID_RETRIEVAL)
 
 answer:
-	uv run python -m src answer "$(QUERY)" --k $(K) --use_semantic $(USE_SEMANTIC)
+	uv run python -m src answer "$(QUERY)" --k $(K) --hybrid_retrieval $(HYBRID_RETRIEVAL)
 
 search_dataset:
-	uv run python -m src search_dataset --dataset_path "$(DATASET_PATH)" --k $(K) --save_directory "$(SAVE_DIRECTORY)" --use_semantic $(USE_SEMANTIC)
+	uv run python -m src search_dataset --dataset_path "$(DATASET_PATH)" --k $(K) --save_directory "$(SAVE_DIRECTORY)" --hybrid_retrieval $(HYBRID_RETRIEVAL)
 
 answer_dataset:
 	uv run python -m src answer_dataset --student_search_results_path "$(STUDENT_SEARCH_RESULT_PATH)" --k $(K) --save_directory "$(SAVE_DIRECTORY)"
@@ -114,28 +115,28 @@ re_goinfre: fclean_goinfre install
 re: fclean install
 
 search_private_code:
-	$(MAKE) search_dataset DATASET_PATH="data/private/UnansweredQuestions/dataset_code_private.json" K=$(K) USE_SEMANTIC=$(USE_SEMANTIC)
+	$(MAKE) search_dataset DATASET_PATH="data/private/UnansweredQuestions/dataset_code_private.json" K=$(K) hybrid_retrieval=$(HYBRID_RETRIEVAL)
 	$(MOULINETTE) evaluate_student_search_results \
 		"data/output/search_results/UnansweredQuestions/dataset_code_private.json" \
 		"data/private/AnsweredQuestions/dataset_code_private.json" \
 		--k $(K) --max_context_length $(MAX_CONTEXT_LENGTH)
 
 search_private_docs:
-	$(MAKE) search_dataset DATASET_PATH="data/private/UnansweredQuestions/dataset_docs_private.json" K=$(K) USE_SEMANTIC=$(USE_SEMANTIC)
+	$(MAKE) search_dataset DATASET_PATH="data/private/UnansweredQuestions/dataset_docs_private.json" K=$(K) hybrid_retrieval=$(HYBRID_RETRIEVAL)
 	$(MOULINETTE) evaluate_student_search_results \
 		"data/output/search_results/UnansweredQuestions/dataset_docs_private.json" \
 		"data/private/AnsweredQuestions/dataset_docs_private.json" \
 		--k $(K) --max_context_length $(MAX_CONTEXT_LENGTH)
 
 search_public_docs:
-	$(MAKE) search_dataset DATASET_PATH="data/datasets/UnansweredQuestions/dataset_docs_public.json" K=$(K) USE_SEMANTIC=$(USE_SEMANTIC)
+	$(MAKE) search_dataset DATASET_PATH="data/datasets/UnansweredQuestions/dataset_docs_public.json" K=$(K) hybrid_retrieval=$(HYBRID_RETRIEVAL)
 	$(MOULINETTE) evaluate_student_search_results \
 		"data/output/search_results/UnansweredQuestions/dataset_docs_public.json" \
 		"data/datasets/AnsweredQuestions/dataset_docs_public.json" \
 		--k $(K) --max_context_length $(MAX_CONTEXT_LENGTH)
 
 search_public_code:
-	$(MAKE) search_dataset DATASET_PATH="data/datasets/UnansweredQuestions/dataset_code_public.json" K=$(K) USE_SEMANTIC=$(USE_SEMANTIC)
+	$(MAKE) search_dataset DATASET_PATH="data/datasets/UnansweredQuestions/dataset_code_public.json" K=$(K) hybrid_retrieval=$(HYBRID_RETRIEVAL)
 	$(MOULINETTE) evaluate_student_search_results \
 		"data/output/search_results/UnansweredQuestions/dataset_code_public.json" \
 		"data/datasets/AnsweredQuestions/dataset_code_public.json" \

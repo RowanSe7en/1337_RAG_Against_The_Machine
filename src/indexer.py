@@ -9,7 +9,7 @@ from .MiniLM_model import MiniLM
 from .utils import max_chunk_size as corrected_max_chunk_size
 from .utils import UNSUPPORTED_EXTENSIONS, corpus_file, processed_dire, chunks_file, embeddings_file, hash_metadata_file
 
-def indexer(max_chunk_size, use_semantic):
+def indexer(max_chunk_size, use_embeddings):
 
     if max_chunk_size < 1000:
         print("falling back to the default max_chunk_size = 2000")
@@ -28,7 +28,7 @@ def indexer(max_chunk_size, use_semantic):
         with open(cache_hash_metadata_path, "r") as my_file:
             cached_hash_metadata = json.load(my_file)
     except (FileNotFoundError, json.decoder.JSONDecodeError):
-        cached_hash_metadata = {"paths_data": {}, "use_semantic": use_semantic}
+        cached_hash_metadata = {"paths_data": {}, "use_embeddings": use_embeddings}
 
     try:
         with open(index_path, "rb") as my_file:
@@ -66,12 +66,12 @@ def indexer(max_chunk_size, use_semantic):
         if (
             path_str in paths_data
             and paths_data[path_str]["hash"] == current_hash
-            and cached_hash_metadata["use_semantic"] == use_semantic
+            and cached_hash_metadata["use_embeddings"] == use_embeddings
         ):
             continue
 
         is_changed = True
-        cached_hash_metadata["use_semantic"] = use_semantic
+        cached_hash_metadata["use_embeddings"] = use_embeddings
 
         if path_str in paths_data:
 
@@ -92,8 +92,8 @@ def indexer(max_chunk_size, use_semantic):
                 ]
 
         if bm25 is None :
-            bm25 = BM25(use_semantic)
-        if embedding_model is None and use_semantic == "true":
+            bm25 = BM25(use_embeddings)
+        if embedding_model is None and use_embeddings == "true":
             embedding_model = bm25.embedding_model
 
         chunks, embeddings = chunker.split_file(path, embedding_model)
@@ -152,6 +152,9 @@ def indexer(max_chunk_size, use_semantic):
 
             with open(index_embeddings_path, "wb") as my_file:
                 pickle.dump(all_embeddings, my_file)
+
+        if bm25 is None :
+            bm25 = BM25(use_embeddings)
 
         message = bm25.bm25_index(all_chunks, processed_path, old_chunks_len)
 

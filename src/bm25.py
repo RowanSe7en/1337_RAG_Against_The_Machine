@@ -23,9 +23,9 @@ def tokenize(text: str) -> list[str]:
 
 class BM25:
 
-    def __init__(self, use_semantic):
+    def __init__(self, hybrid_retrieval):
 
-        if use_semantic == "true":
+        if hybrid_retrieval == "true":
             self.embedding_model = MiniLM().embedding_model
 
     def bm25_index(self, chunks, processed_path, old_chunks_len):
@@ -101,7 +101,7 @@ class BM25:
             with open(index_embeddings_path, "rb") as my_file:
                 retrieved_embedded_chunks = pickle.load(my_file)
         except FileNotFoundError:
-            raise FileNotFoundError("Embeddings pickle file Not found, run first $> make index USE_SEMANTIC='true'")
+            raise FileNotFoundError("Embeddings pickle file Not found, run first $> make index hybrid_retrieval='true'")
 
         query_embedding = embedding_model.encode(
             query,
@@ -222,11 +222,11 @@ class BM25:
             reverse=True
         )
 
-    def retrieve(self, query: str, k: int, embedding_model, use_semantic: bool = True):
+    def retrieve(self, query: str, k: int, embedding_model, hybrid_retrieval: bool = True):
 
         bm25_score = self.bm25_score(query, k, Path(processed_dire))
 
-        if use_semantic == "true":
+        if hybrid_retrieval == "true":
             semantic_score = self.semantic_score(
                 query, k, Path(processed_dire), embedding_model
             )

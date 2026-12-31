@@ -8,7 +8,7 @@ from .utils import processed_dire, search_cache_file
 from .base_models import RagDataset, MinimalSearchResults, StudentSearchResults
 
 
-def dataset_searcher(dataset_path, k, save_directory, use_semantic):
+def dataset_searcher(dataset_path, k, save_directory, hybrid_retrieval):
 
     if k <= 0:
         print("falling back to the default top-k = 5")
@@ -55,19 +55,19 @@ def dataset_searcher(dataset_path, k, save_directory, use_semantic):
         if (
             question.lower() not in cached_data
             or len(cached_data[question.lower()]["retrieved_sources"]) != k
-            or cached_data[question.lower()]["use_semantic"] != use_semantic
+            or cached_data[question.lower()]["hybrid_retrieval"] != hybrid_retrieval
         ):
 
             if bm25 is None:
-                bm25 = BM25(use_semantic)
-            if embedding_model is None and use_semantic == "true":
+                bm25 = BM25(hybrid_retrieval)
+            if embedding_model is None and hybrid_retrieval == "true":
                 embedding_model = bm25.embedding_model
 
             best_matches = bm25.retrieve(
                 question,
                 k,
                 embedding_model,
-                use_semantic
+                hybrid_retrieval
             )
 
             retrieved_sources = []
@@ -86,7 +86,7 @@ def dataset_searcher(dataset_path, k, save_directory, use_semantic):
             cached_data[question.lower()] = {
                 "retrieved_sources": retrieved_sources,
                 "answer": None,
-                "use_semantic": use_semantic
+                "hybrid_retrieval": hybrid_retrieval
             }
 
             is_changed = True

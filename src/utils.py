@@ -1,5 +1,6 @@
 k = 5
-use_semantic = "false"
+hybrid_retrieval = "false"
+use_embeddings = "false"
 max_chunk_size = 2000
 corpus_file = "data/raw"
 chunks_file = "chunks.pkl"

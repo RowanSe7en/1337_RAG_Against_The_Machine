@@ -7,7 +7,7 @@ from .model import ask_model, download_model
 from transformers import AutoTokenizer, AutoModelForCausalLM
 
 
-def responder(query, k, use_semantic):
+def responder(query, k, hybrid_retrieval):
 
     processed_path = Path(processed_dire)
     search_cache_path = processed_path / search_cache_file
@@ -23,16 +23,16 @@ def responder(query, k, use_semantic):
     if (
         query_key not in cache_data
         or k != len(cache_data[query_key]["retrieved_sources"])
-        or use_semantic != cache_data[query_key]["use_semantic"]
+        or hybrid_retrieval != cache_data[query_key]["hybrid_retrieval"]
     ):
-        retrieved_sources = searcher(query, k, use_semantic)
+        retrieved_sources = searcher(query, k, hybrid_retrieval)
 
         cache_data.setdefault(query_key, {})[
             "retrieved_sources"
         ] = retrieved_sources
 
         cache_data[query_key]["answer"] = None
-        cache_data[query_key]["use_semantic"] = use_semantic
+        cache_data[query_key]["hybrid_retrieval"] = hybrid_retrieval
 
     if not cache_data[query_key].get("answer"):
 

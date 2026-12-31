@@ -3,7 +3,7 @@ from pathlib import Path
 from .bm25 import BM25
 from .utils import processed_dire, search_cache_file
 
-def searcher(query, k, use_semantic):
+def searcher(query, k, hybrid_retrieval):
 
     if not query.strip():
         raise ValueError("query cannot be empty")
@@ -22,15 +22,15 @@ def searcher(query, k, use_semantic):
 
     embedding_model = None
 
-    if query.lower() not in cached_data or k != len(cached_data[query.lower()]["retrieved_sources"]) or cached_data[query.lower()]["use_semantic"] != use_semantic:
+    if query.lower() not in cached_data or k != len(cached_data[query.lower()]["retrieved_sources"]) or cached_data[query.lower()]["hybrid_retrieval"] != hybrid_retrieval:
 
         print("Generating the search result...")
 
-        bm25 = BM25(use_semantic)
-        if use_semantic == "true":
+        bm25 = BM25(hybrid_retrieval)
+        if hybrid_retrieval == "true":
             embedding_model = bm25.embedding_model
 
-        best_matches = bm25.retrieve(query, k, embedding_model, use_semantic)
+        best_matches = bm25.retrieve(query, k, embedding_model, hybrid_retrieval)
 
         retrieved_sources = []
         for bm in best_matches:
@@ -40,7 +40,7 @@ def searcher(query, k, use_semantic):
             file_dict['last_character_index'] = bm.metadata['last_character_index']
             retrieved_sources.append(file_dict)
 
-        cached_data[query.lower()] = {"retrieved_sources": retrieved_sources, "answer": None, "use_semantic": use_semantic}
+        cached_data[query.lower()] = {"retrieved_sources": retrieved_sources, "answer": None, "hybrid_retrieval": hybrid_retrieval}
 
         with open(search_cache_path, 'w') as my_file:
             json.dump(cached_data, my_file, indent=4)
